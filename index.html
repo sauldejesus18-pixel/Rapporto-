@@ -44,6 +44,9 @@ button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .msg{min-height:1.4em;text-align:center;color:var(--mute);font-size:.9rem;margin-top:8px}
 select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:4px;padding:0 8px}
+#mlist div{font-size:.85rem;border-top:1px dashed var(--line);margin-top:2px}
+#mbox .mh{align-items:center}
+#mbox .mh button{min-height:40px;min-width:48px}
 @media print{body{background:#fff;color:#000}.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 </style>
 </head>
@@ -85,6 +88,16 @@ select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var
   <input type="file" id="rsf" accept=".json,application/json" hidden>
   <div class="msg" id="msg"></div>
 
+  <div class="sum" id="mbox">
+    <div class="mh"><button id="mp" aria-label="Mese precedente">‹</button><b id="mname"></b><button id="mn" aria-label="Mese successivo">›</button></div>
+    <div><span>Ore ordinarie</span><span id="mo">0h 00m</span></div>
+    <div class="s"><span>Ore straordinarie</span><span id="ms">0h 00m</span></div>
+    <div class="tt"><span>Totale mese</span><span id="mt">0h 00m</span></div>
+    <div style="color:var(--mute);font-size:.85rem"><span id="mdays"></span></div>
+    <button id="mcopy" style="width:100%;margin:6px 0">Copia riepilogo mese</button>
+    <div id="mlist"></div>
+  </div>
+
   <details class="foot" id="offbox">
     <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer"><b>Usare l’app senza internet</b></summary>
     <p style="margin:6px 0">Tocca “Scarica app offline”, poi apri il file dalla cartella Download con Chrome.</p>
@@ -94,7 +107,7 @@ select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var
 
 <script>
 var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:''}, cur='';
+var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:''}, cur='', mcur='';
 try{var s=localStorage.getItem(KEY); if(s) db=JSON.parse(s)}catch(e){}
 db.days=db.days||{}; db.fest=db.fest||{};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){msg('Salvataggio non disponibile in questo browser')}}
@@ -132,7 +145,7 @@ function totals(ds,rows){var i=dayInfo(ds),o=0,s=0;rows.forEach(function(r){var 
 function rowlab(r){var k=split(r,dayInfo(cur));return k.t?('Ord. '+fmt(k.o)+' · Str. '+fmt(k.s)):''}
 
 function load(d){
-  cur=d;document.getElementById('date').value=d;
+  cur=d;mcur=d.slice(0,7);document.getElementById('date').value=d;
   document.getElementById('firma').value=db.firma||'';
   document.getElementById('fest').checked=!!db.fest[d];
   render();hist();
@@ -159,6 +172,7 @@ function total(){
   document.getElementById('tord').textContent=fmt(t.o);
   document.getElementById('tstr').textContent=fmt(t.s);
   document.getElementById('tot').textContent=fmt(t.t);
+  mrender();
 }
 function hist(){
   var ks=Object.keys(db.days).filter(function(k){return db.days[k].length}).sort().reverse();
@@ -188,6 +202,37 @@ document.getElementById('today').onclick=function(){load(iso(new Date()))};
 document.getElementById('hist').onchange=function(e){if(e.target.value)load(e.target.value)};
 document.getElementById('firma').oninput=function(e){db.firma=e.target.value;save()};
 document.getElementById('print').onclick=function(){window.print()};
+
+
+/* Riepilogo mensile */
+var MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+function mdata(){
+  var ks=Object.keys(db.days).filter(function(k){return k.slice(0,7)===mcur&&db.days[k].length}).sort();
+  var o=0,s=0,l=[];
+  ks.forEach(function(k){var t=totals(k,db.days[k]);o+=t.o;s+=t.s;l.push({k:k,o:t.o,s:t.s,wd:t.i.wd})});
+  return {o:o,s:s,l:l};
+}
+function mrender(){
+  var m=mdata(),y=mcur.slice(0,4),mo=+mcur.slice(5,7),h='';
+  document.getElementById('mname').textContent=MN[mo-1]+' '+y;
+  document.getElementById('mo').textContent=fmt(m.o);
+  document.getElementById('ms').textContent=fmt(m.s);
+  document.getElementById('mt').textContent=fmt(m.o+m.s);
+  document.getElementById('mdays').textContent='Giorni con attività: '+m.l.length;
+  m.l.forEach(function(d){h+='<div><span>'+d.k.slice(8)+'/'+d.k.slice(5,7)+' '+d.wd.slice(0,3)+'</span><span>Ord. '+fmt(d.o)+' · Str. '+fmt(d.s)+'</span></div>'});
+  document.getElementById('mlist').innerHTML=h;
+}
+function mshift(n){var y=+mcur.slice(0,4),m=+mcur.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;mcur=y+'-'+(m<9?'0':'')+(m+1);mrender()}
+document.getElementById('mp').onclick=function(){mshift(-1)};
+document.getElementById('mn').onclick=function(){mshift(1)};
+document.getElementById('mcopy').onclick=function(){
+  var m=mdata(),t='RIEPILOGO '+MN[+mcur.slice(5,7)-1].toUpperCase()+' '+mcur.slice(0,4)+'\n\n';
+  m.l.forEach(function(d){t+=d.k.slice(8)+'/'+d.k.slice(5,7)+' '+d.wd.slice(0,3)+': Ord. '+fmt(d.o)+' | Str. '+fmt(d.s)+'\n'});
+  t+='\nTOTALE ORDINARIE: '+fmt(m.o)+'\nTOTALE STRAORDINARIE: '+fmt(m.s)+'\nTOTALE MESE: '+fmt(m.o+m.s)+'\nGiorni con attività: '+m.l.length+'\n';
+  function ok(){msg('Riepilogo copiato')}
+  function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){msg('Copia non riuscita')}a.remove()}
+  try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
+};
 
 /* Testo leggibile */
 document.getElementById('copy').onclick=function(){
