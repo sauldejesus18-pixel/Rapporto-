@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e8c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Rapporto giornaliero</title>
+<style>
+:root{--bg:#e9eef5;--paper:#f8fafd;--ink:#1f2a37;--mute:#5c6b7d;--line:#8896a8;--acc:#1f4e8c;--accfg:#fff;--warn:#a33a3a;--str:#9a5a00;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:12px}
+.head{border:1.5px solid var(--line);background:var(--paper);display:flex;align-items:stretch}
+.head h1{flex:1;margin:0;padding:12px;font-size:1.15rem;text-align:center;letter-spacing:.02em}
+.head label{border-left:1.5px solid var(--line);padding:6px 10px;display:flex;flex-direction:column;font-size:.8rem;color:var(--mute)}
+input,textarea{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:6px 2px;width:100%;border-radius:0;min-height:40px}
+input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nav{display:flex;gap:8px;margin:10px 0}
+button{font:inherit;min-height:44px;padding:0 14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;border-radius:4px}
+button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:bold}
+.nav button{flex:1}
+.dt{background:var(--paper);border:1.5px solid var(--line);padding:8px 10px;margin-top:10px}
+.dt b{display:block}
+.dt.full{border-color:var(--str)}
+.dt.full b{color:var(--str)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:.9rem;color:var(--mute)}
+.chk input{width:24px;min-height:24px;height:24px}
+.row{background:var(--paper);border:1.5px solid var(--line);margin-bottom:10px;padding:10px}
+.t{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.f{display:flex;flex-direction:column;font-size:.78rem;color:var(--mute);min-width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.del{border:0;color:var(--warn);min-width:44px;padding:0;font-size:1.3rem}
+.rown{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mute);margin-bottom:6px}
+.sum{background:var(--paper);border:1.5px solid var(--line);padding:8px 10px;margin-top:10px}
+.sum div{display:flex;justify-content:space-between;padding:3px 0}
+.sum .s span:last-child{color:var(--str);font-weight:bold}
+.sum .tt{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-weight:bold}
+.foot{background:var(--paper);border:1.5px solid var(--line);padding:10px;display:grid;gap:10px;margin-top:10px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.msg{min-height:1.4em;text-align:center;color:var(--mute);font-size:.9rem;margin-top:8px}
+select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:4px;padding:0 8px}
+@media print{body{background:#fff;color:#000}.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>RAPPORTO GIORNALIERO</h1>
+    <label>Data<input type="date" id="date"></label>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="Giorno precedente">‹ Ieri</button>
+    <button id="today">Oggi</button>
+    <button id="next" aria-label="Giorno successivo">Domani ›</button>
+  </div>
+  <div class="hist"><select id="hist" aria-label="Giorni salvati"></select></div>
+
+  <div class="dt" id="dt"></div>
+  <label class="chk"><input type="checkbox" id="fest"> Giorno festivo locale (es. santo patrono)</label>
+
+  <div id="rows" style="margin-top:10px"></div>
+  <button id="add" class="pri" style="width:100%">+ Aggiungi attività</button>
+
+  <div class="sum">
+    <div><span>Ore ordinarie</span><span id="tord">0h 00m</span></div>
+    <div class="s"><span>Ore straordinarie</span><span id="tstr">0h 00m</span></div>
+    <div class="tt"><span>Totale</span><span id="tot">0h 00m</span></div>
+  </div>
+
+  <div class="foot"><label class="f">Firma tecnico (nome)<input id="firma" autocomplete="name"></label></div>
+
+  <div class="acts">
+    <button id="img" class="pri">Salva come immagine</button>
+    <button id="share" class="pri">Condividi immagine</button>
+    <button id="copy">Copia testo</button>
+    <button id="print">Stampa / PDF</button>
+    <button id="bk">Salva backup</button>
+    <button id="rs">Ripristina backup</button>
+  </div>
+  <input type="file" id="rsf" accept=".json,application/json" hidden>
+  <div class="msg" id="msg"></div>
+
+  <details class="foot" id="offbox">
+    <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer"><b>Usare l’app senza internet</b></summary>
+    <p style="margin:6px 0">Tocca “Scarica app offline”, poi apri il file dalla cartella Download con Chrome.</p>
+    <button id="off" class="pri" style="width:100%">Scarica app offline</button>
+  </details>
+</div>
+
+<script>
+var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:''}, cur='';
+try{var s=localStorage.getItem(KEY); if(s) db=JSON.parse(s)}catch(e){}
+db.days=db.days||{}; db.fest=db.fest||{};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){msg('Salvataggio non disponibile in questo browser')}}
+function iso(d){var m=d.getMonth()+1,g=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(g<10?'0':'')+g}
+function it(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function shift(n){var d=new Date(cur+'T12:00:00');d.setDate(d.getDate()+n);load(iso(d))}
+function day(){if(!db.days[cur])db.days[cur]=[];return db.days[cur]}
+function blank(){return {a:'',b:'',act:'',ind:'',cod:'',bdl:''}}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function msg(t){var e=document.getElementById('msg');e.textContent=t;setTimeout(function(){e.textContent=''},3500)}
+function fmt(m){var h=Math.floor(m/60),mm=m%60;return h+'h '+(mm<10?'0':'')+mm+'m'}
+
+/* Festivi italiani */
+var FIX={'01-01':'Capodanno','01-06':'Epifania','04-25':'Liberazione','05-01':'Festa del lavoro','06-02':'Festa della Repubblica','08-15':'Ferragosto','11-01':'Ognissanti','12-08':'Immacolata','12-25':'Natale','12-26':'Santo Stefano'};
+function easter(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da,12)}
+function dayInfo(ds){
+  var p=ds.split('-'),y=+p[0],d=new Date(y,+p[1]-1,+p[2],12),w=d.getDay();
+  var name=FIX[p[1]+'-'+p[2]];
+  if(!name){var e=easter(y);if(iso(e)===ds)name='Pasqua';else{e.setDate(e.getDate()+1);if(iso(e)===ds)name='Lunedì dell’Angelo'}}
+  if(!name&&db.fest[ds])name='festivo locale';
+  var wd=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'][w];
+  var full=!!name||w===0||w===6;
+  return {full:full,wd:wd,txt:name?('Festivo ('+name+'): tutto straordinario'):(w===0||w===6)?(wd+': tutto straordinario'):'Feriale: 8:00–17:00 ordinario, il resto straordinario'};
+}
+/* Calcolo ore: 8:00-17:00 feriale = ordinario; altro = straordinario */
+function tm(s){var x=s.split(':');return +x[0]*60+ +x[1]}
+function split(r,info){
+  if(!r.a||!r.b)return {t:0,o:0,s:0};
+  var x=tm(r.a),y=tm(r.b); if(y<x)y+=1440;
+  var t=y-x,o=0;
+  if(!info.full)o=Math.max(0,Math.min(y,1020)-Math.max(x,480));
+  return {t:t,o:o,s:t-o};
+}
+function totals(ds,rows){var i=dayInfo(ds),o=0,s=0;rows.forEach(function(r){var k=split(r,i);o+=k.o;s+=k.s});return {o:o,s:s,t:o+s,i:i}}
+function rowlab(r){var k=split(r,dayInfo(cur));return k.t?('Ord. '+fmt(k.o)+' · Str. '+fmt(k.s)):''}
+
+function load(d){
+  cur=d;document.getElementById('date').value=d;
+  document.getElementById('firma').value=db.firma||'';
+  document.getElementById('fest').checked=!!db.fest[d];
+  render();hist();
+}
+function render(){
+  var rows=day(),h='';
+  rows.forEach(function(r,i){
+    h+='<div class="row"><div class="rown"><span>Attività '+(i+1)+'</span><span class="rl">'+rowlab(r)+'</span></div>'+
+    '<div class="t"><label class="f">Dalle<input type="time" data-i="'+i+'" data-k="a" value="'+r.a+'"></label>'+
+    '<label class="f">Alle<input type="time" data-i="'+i+'" data-k="b" value="'+r.b+'"></label>'+
+    '<button class="del" data-del="'+i+'" aria-label="Elimina attività '+(i+1)+'">✕</button></div>'+
+    '<div class="g2" style="grid-template-columns:1fr"><label class="f">Attività<input data-i="'+i+'" data-k="act" value="'+esc(r.act)+'"></label>'+
+    '<label class="f">Indirizzo<input data-i="'+i+'" data-k="ind" value="'+esc(r.ind)+'" autocomplete="street-address"></label></div>'+
+    '<div class="g2"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" value="'+esc(r.cod)+'"></label>'+
+    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div></div>';
+  });
+  document.getElementById('rows').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessuna attività. Tocca “Aggiungi attività”.</p>';
+  total();
+}
+function total(){
+  var t=totals(cur,day()),dt=document.getElementById('dt');
+  dt.className='dt'+(t.i.full?' full':'');
+  dt.innerHTML='<b>'+t.i.wd+' '+it(cur)+'</b>'+t.i.txt;
+  document.getElementById('tord').textContent=fmt(t.o);
+  document.getElementById('tstr').textContent=fmt(t.s);
+  document.getElementById('tot').textContent=fmt(t.t);
+}
+function hist(){
+  var ks=Object.keys(db.days).filter(function(k){return db.days[k].length}).sort().reverse();
+  var o='<option value="">Giorni salvati ('+ks.length+')</option>';
+  ks.forEach(function(k){o+='<option value="'+k+'">'+it(k)+' · '+db.days[k].length+' attività</option>'});
+  document.getElementById('hist').innerHTML=o;
+}
+document.getElementById('rows').addEventListener('input',function(e){
+  var t=e.target,i=t.getAttribute('data-i');if(i===null)return;
+  day()[i][t.getAttribute('data-k')]=t.value;save();total();
+  t.closest('.row').querySelector('.rl').textContent=rowlab(day()[i]);
+});
+document.getElementById('rows').addEventListener('click',function(e){
+  var d=e.target.getAttribute('data-del');if(d===null)return;
+  if(confirm('Eliminare questa attività?')){day().splice(+d,1);save();render();hist()}
+});
+document.getElementById('add').onclick=function(){
+  var r=day(),n=blank();if(r.length&&r[r.length-1].b)n.a=r[r.length-1].b;
+  r.push(n);save();render();hist();
+  var q=document.querySelectorAll('.row'),l=q[q.length-1];if(l)l.scrollIntoView({block:'center'});
+};
+document.getElementById('fest').onchange=function(e){if(e.target.checked)db.fest[cur]=true;else delete db.fest[cur];save();render()};
+document.getElementById('date').onchange=function(e){if(e.target.value)load(e.target.value)};
+document.getElementById('prev').onclick=function(){shift(-1)};
+document.getElementById('next').onclick=function(){shift(1)};
+document.getElementById('today').onclick=function(){load(iso(new Date()))};
+document.getElementById('hist').onchange=function(e){if(e.target.value)load(e.target.value)};
+document.getElementById('firma').oninput=function(e){db.firma=e.target.value;save()};
+document.getElementById('print').onclick=function(){window.print()};
+
+/* Testo leggibile */
+document.getElementById('copy').onclick=function(){
+  var T=totals(cur,day()),t='RAPPORTO GIORNALIERO\nData: '+T.i.wd+' '+it(cur)+'\n('+T.i.txt+')\n';
+  day().forEach(function(r,i){
+    var k=split(r,T.i);
+    t+='\n'+(i+1)+') '+(r.a||'--')+' - '+(r.b||'--')+'\n   Attività: '+r.act+'\n   Indirizzo: '+r.ind+'\n   Cod. Imp.: '+r.cod+'   N° BDL: '+r.bdl+'\n   Ordinarie '+fmt(k.o)+' | Straordinarie '+fmt(k.s)+'\n';
+  });
+  t+='\nTOTALE ORDINARIE: '+fmt(T.o)+'\nTOTALE STRAORDINARIE: '+fmt(T.s)+'\nTOTALE: '+fmt(T.t)+'\n\nFirma tecnico: '+(db.firma||'')+'\n';
+  function ok(){msg('Testo copiato')}
+  function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){msg('Copia non riuscita')}a.remove()}
+  try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
+};
+
+/* Immagine in stile modulo cartaceo */
+function makePng(){
+  var S=2,W=1000,m=20,TW=960,F='Georgia,"Times New Roman",serif';
+  var cols=[['Dalle',70],['Alle',70],['Attività',170],['Indirizzo',270],['Cod. Imp.',110],['N° BDL',90],['Ord.',90],['Str.',90]];
+  var xs=[m];cols.forEach(function(c){xs.push(xs[xs.length-1]+c[1])});
+  var T=totals(cur,day()),rows=day().slice();
+  var mc=document.createElement('canvas').getContext('2d');mc.font='16px '+F;
+  var data=rows.map(function(r){
+    var k=split(r,T.i);
+    var cells=[r.a,r.b,r.act,r.ind,r.cod,r.bdl,k.t?fmt(k.o):'',k.t?fmt(k.s):''];
+    var lines=cells.map(function(c,j){return wrapT(mc,c||'',cols[j][1]-12)});
+    var n=Math.max.apply(null,lines.map(function(l){return l.length}));
+    return {lines:lines,h:Math.max(38,n*21+14)};
+  });
+  var minRows=10;while(data.length<minRows)data.push({lines:cols.map(function(){return ['']}),h:38});
+  var y0=20+50+10+34+32,rowsH=data.reduce(function(s,d){return s+d.h},0);
+  var H=y0+rowsH+30+80+40;
+  var cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;
+  var c=cv.getContext('2d');c.scale(S,S);
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  c.strokeStyle='#333';c.fillStyle='#111';c.lineWidth=1.5;c.textBaseline='middle';
+  c.strokeRect(m,20,TW,50);
+  c.beginPath();c.moveTo(m+TW-260,20);c.lineTo(m+TW-260,70);c.stroke();
+  c.font='bold 26px '+F;c.textAlign='center';c.fillText('RAPPORTO GIORNALIERO',m+(TW-260)/2,46);
+  c.font='18px '+F;c.textAlign='left';c.fillText('Data: '+it(cur),m+TW-250,46);
+  var y=80;
+  c.strokeRect(m,y,TW,34);
+  c.font='bold 17px '+F;c.textAlign='center';
+  c.fillText('ORARIO',(xs[0]+xs[2])/2,y+17);
+  c.fillText('DESCRIZIONE ATTIVITÀ',(xs[2]+xs[6])/2,y+17);
+  c.fillText('ORE',(xs[6]+xs[8])/2,y+17);
+  [2,6].forEach(function(i){c.beginPath();c.moveTo(xs[i],y);c.lineTo(xs[i],y+34);c.stroke()});
+  y+=34;c.strokeRect(m,y,TW,32);c.font='16px '+F;
+  cols.forEach(function(cl,j){c.textAlign='center';c.fillText(cl[0],xs[j]+cl[1]/2,y+16);if(j>0){c.beginPath();c.moveTo(xs[j],y);c.lineTo(xs[j],y+32);c.stroke()}});
+  y+=32;
+  data.forEach(function(d){
+    c.strokeRect(m,y,TW,d.h);
+    cols.forEach(function(cl,j){
+      if(j>0){c.beginPath();c.moveTo(xs[j],y);c.lineTo(xs[j],y+d.h);c.stroke()}
+      var al=(j===2||j===3)?'left':'center';c.textAlign=al;
+      d.lines[j].forEach(function(ln,k){c.fillText(ln,al==='left'?xs[j]+6:xs[j]+cl[1]/2,y+19+k*21)});
+    });
+    y+=d.h;
+  });
+  c.textAlign='right';c.font='bold 17px '+F;
+  c.fillText('Ordinarie: '+fmt(T.o)+'     Straordinarie: '+fmt(T.s)+'     Totale: '+fmt(T.t),m+TW,y+22);
+  c.textAlign='left';c.font='15px '+F;c.fillStyle='#555';c.fillText(T.i.wd+' – '+T.i.txt,m,y+22+24);
+  c.fillStyle='#111';c.font='17px '+F;y+=100;
+  c.fillText('Data: '+it(cur),m,y);c.beginPath();c.moveTo(m+50,y+6);c.lineTo(m+300,y+6);c.stroke();
+  c.fillText('Firma tecnico: '+(db.firma||''),m+500,y);c.beginPath();c.moveTo(m+620,y+6);c.lineTo(m+TW,y+6);c.stroke();
+  return cv;
+}
+function wrapT(ctx,t,w){
+  var out=[],line='';
+  String(t).split(/\s+/).forEach(function(wd){
+    var test=line?line+' '+wd:wd;
+    if(ctx.measureText(test).width>w&&line){out.push(line);line=wd}else line=test;
+  });
+  if(line)out.push(line);return out.length?out:[''];
+}
+function pngBlob(){return new Promise(function(r){makePng().toBlob(r,'image/png')})}
+async function saveFile(name,data,mime){
+  var d=null;try{d=await claude.use('downloads')}catch(e){}
+  if(d){
+    try{await d.save({filename:name,data:data});return 'ok'}
+    catch(e){return e&&e.code==='declined'?'declined':e&&e.code==='host_unavailable'?'host':'err'}
+  }
+  try{
+    var b=(data instanceof Blob)?data:new Blob([data],{type:mime});
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();return 'ok';
+  }catch(e){return 'err'}
+}
+function report(r,okTxt){msg(r==='ok'?okTxt:r==='declined'?'Salvataggio annullato':r==='host'?'Apri il link con Chrome per scaricare il file':'Salvataggio non riuscito')}
+document.getElementById('img').onclick=async function(){
+  report(await saveFile('rapporto-'+cur+'.png',await pngBlob(),'image/png'),'Immagine salvata in Download');
+};
+document.getElementById('share').onclick=async function(){
+  try{
+    var f=new File([await pngBlob()],'rapporto-'+cur+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Rapporto giornaliero '+it(cur)});return}
+    msg('Condivisione non disponibile: usa “Salva come immagine”');
+  }catch(e){if(!e||e.name!=='AbortError')msg('Condivisione non riuscita: usa “Salva come immagine”')}
+};
+document.getElementById('bk').onclick=async function(){
+  report(await saveFile('rapporti-backup-'+iso(new Date())+'.json',JSON.stringify(db),'application/json'),'Backup salvato in Download');
+};
+document.getElementById('off').onclick=async function(){
+  report(await saveFile('rapporto-giornaliero.html',SRC,'text/html'),'App salvata in Download');
+};
+document.getElementById('rs').onclick=function(){document.getElementById('rsf').click()};
+document.getElementById('rsf').onchange=function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);if(!d||typeof d.days!=='object')throw 0;
+      var n=Object.keys(d.days).length;
+      if(!confirm('Ripristinare '+n+' giorni dal backup? I giorni con la stessa data verranno sostituiti.'))return;
+      Object.keys(d.days).forEach(function(k){db.days[k]=d.days[k]});
+      Object.assign(db.fest,d.fest||{});
+      if(d.firma)db.firma=d.firma;
+      save();load(cur);msg('Backup ripristinato');
+    }catch(x){msg('File non valido')}
+  };
+  r.readAsText(f);e.target.value='';
+};
+if(location.protocol==='file:'||!window.claude||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))document.getElementById('offbox').style.display='none';
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+load(iso(new Date()));
+</script>
+</body>
+</html>
