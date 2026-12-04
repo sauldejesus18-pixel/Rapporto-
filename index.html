@@ -44,14 +44,39 @@ button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .msg{min-height:1.4em;text-align:center;color:var(--mute);font-size:.9rem;margin-top:8px}
 select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:4px;padding:0 8px}
-#mlist div{font-size:.85rem;border-top:1px dashed var(--line);margin-top:2px}
+#mlist div,.lst div{font-size:.85rem;border-top:1px dashed var(--line);margin-top:2px}
 #mbox .mh{align-items:center}
 #mbox .mh button{min-height:40px;min-width:48px}
 @media print{body{background:#fff;color:#000}.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
+
+[hidden]{display:none!important}
+.sum #pbox{display:block;padding:0}
+.pset>*,.sum>*{min-width:0}
+html,body{overflow-x:hidden}
+.wrap{padding-bottom:96px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.72rem;color:var(--mute);padding:4px}
+.tabs button.on{color:var(--acc);font-weight:bold;box-shadow:inset 0 3px 0 var(--acc)}
+.tabs i{font-style:normal;font-size:1.25rem;line-height:1}
+.rh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:0;background:transparent;padding:4px 0;min-height:44px;font-size:.95rem}
+.rh .rs{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh .ch{color:var(--mute);transition:transform .15s}
+.row.shut .ch{transform:rotate(-90deg)}
+.row.shut{padding-top:4px;padding-bottom:4px}
+.rb{margin-top:4px}
+.tg{width:100%;margin-bottom:10px;min-height:40px;font-size:.9rem}
+.pg h2{font-size:1.05rem;margin:4px 0 10px}
+.mh{align-items:center}
+.help{font-size:.78rem;color:var(--mute);margin-top:2px}
+.pset{display:grid;gap:12px}
+.money{font-variant-numeric:tabular-nums}
+.big{font-size:1.2rem}
 </style>
 </head>
 <body>
 <div class="wrap">
+
+<section class="pg" id="p-day">
   <div class="head">
     <h1>RAPPORTO GIORNALIERO</h1>
     <label>Data<input type="date" id="date"></label>
@@ -62,11 +87,11 @@ select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var
     <button id="next" aria-label="Giorno successivo">Domani ›</button>
   </div>
   <div class="hist"><select id="hist" aria-label="Giorni salvati"></select></div>
-
   <div class="dt" id="dt"></div>
   <label class="chk"><input type="checkbox" id="fest"> Giorno festivo locale (es. santo patrono)</label>
 
-  <div id="rows" style="margin-top:10px"></div>
+  <div style="margin-top:10px"><button id="tg" class="tg">Comprimi tutte</button></div>
+  <div id="rows"></div>
   <button id="add" class="pri" style="width:100%">+ Aggiungi attività</button>
 
   <div class="sum">
@@ -74,42 +99,80 @@ select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var
     <div class="s"><span>Ore straordinarie</span><span id="tstr">0h 00m</span></div>
     <div class="tt"><span>Totale</span><span id="tot">0h 00m</span></div>
   </div>
-
   <div class="foot"><label class="f">Firma tecnico (nome)<input id="firma" autocomplete="name"></label></div>
-
   <div class="acts">
     <button id="img" class="pri">Salva come immagine</button>
     <button id="share" class="pri">Condividi immagine</button>
     <button id="copy">Copia testo</button>
     <button id="print">Stampa / PDF</button>
-    <button id="bk">Salva backup</button>
-    <button id="rs">Ripristina backup</button>
   </div>
-  <input type="file" id="rsf" accept=".json,application/json" hidden>
-  <div class="msg" id="msg"></div>
+</section>
 
-  <div class="sum" id="mbox">
-    <div class="mh"><button id="mp" aria-label="Mese precedente">‹</button><b id="mname"></b><button id="mn" aria-label="Mese successivo">›</button></div>
+<section class="pg" id="p-month" hidden>
+  <h2>Riepilogo del mese</h2>
+  <div class="sum">
+    <div class="mh"><button class="mpb" aria-label="Mese precedente">‹</button><b class="mnm"></b><button class="mnb" aria-label="Mese successivo">›</button></div>
     <div><span>Ore ordinarie</span><span id="mo">0h 00m</span></div>
     <div class="s"><span>Ore straordinarie</span><span id="ms">0h 00m</span></div>
     <div class="tt"><span>Totale mese</span><span id="mt">0h 00m</span></div>
     <div style="color:var(--mute);font-size:.85rem"><span id="mdays"></span></div>
-    <button id="mcopy" style="width:100%;margin:6px 0">Copia riepilogo mese</button>
-    <div id="mlist"></div>
   </div>
+  <button id="mcopy" style="width:100%;margin:10px 0">Copia riepilogo mese</button>
+  <div class="sum lst" id="mlist"></div>
+</section>
 
+<section class="pg" id="p-pay" hidden>
+  <h2>Guadagno</h2>
+  <div class="foot pset">
+    <label class="f">Paga oraria ordinaria (€ all’ora)<input id="s-ord" inputmode="decimal" placeholder="es. 10,50"></label>
+    <label class="f">Maggiorazione straordinario feriale (%)<input id="s-pf" inputmode="decimal" placeholder="es. 25"><span class="help">Ore fuori dalle 8:00–17:00 nei giorni feriali</span></label>
+    <label class="f">Maggiorazione sabato, domenica e festivi (%)<input id="s-pff" inputmode="decimal" placeholder="es. 50"><span class="help">Tutte le ore di sabato, domenica e festivi</span></label>
+    <label class="f">Indennità trasferta (€ per giorno lavorato)<input id="s-tra" inputmode="decimal" placeholder="es. 46,48"><span class="help">Conteggiata per ogni giorno con ore registrate. Metti 0 per non contarla</span></label>
+    <label class="f">Altre voci mensili (€) – facoltativo<input id="s-alt" inputmode="decimal" placeholder="es. indennità km"><span class="help">Importo fisso aggiunto al mese</span></label>
+    <label class="f">Trattenute stimate (%) – facoltativo<input id="s-tr" inputmode="decimal" placeholder="es. 20"><span class="help">Serve solo per una stima del netto</span></label>
+    <div id="rates" class="help"></div>
+    <div class="help">Valori precompilati dalla tua busta paga di ottobre 2026 (paga oraria, trasferta, trattenute) e, per le maggiorazioni, dal CCNL Metalmeccanica Industria: sono indicativi, controllali e modificali quando vuoi.</div>
+  </div>
+  <div class="sum" style="margin-top:12px">
+    <div class="mh"><button class="mpb" aria-label="Mese precedente">‹</button><b class="mnm"></b><button class="mnb" aria-label="Mese successivo">›</button></div>
+    <div id="pbox"></div>
+  </div>
+  <div class="sum lst" id="plist"></div>
+  <p class="help" style="text-align:center;margin-top:10px">Calcolo indicativo: controlla sempre la busta paga.</p>
+</section>
+
+<section class="pg" id="p-more" hidden>
+  <h2>Backup e impostazioni</h2>
+  <p class="help" style="margin:0 0 10px">I dati restano nella memoria di questo telefono. Salva un backup ogni tanto.</p>
+  <div class="acts" style="margin-top:0">
+    <button id="bk" class="pri">Salva backup</button>
+    <button id="rs">Ripristina backup</button>
+  </div>
+  <input type="file" id="rsf" accept=".json,application/json" hidden>
   <details class="foot" id="offbox">
     <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer"><b>Usare l’app senza internet</b></summary>
     <p style="margin:6px 0">Tocca “Scarica app offline”, poi apri il file dalla cartella Download con Chrome.</p>
     <button id="off" class="pri" style="width:100%">Scarica app offline</button>
   </details>
+</section>
+
+<div class="msg" id="msg"></div>
 </div>
+
+<nav class="tabs" aria-label="Menu">
+  <button data-p="day" class="on"><i>📋</i>Rapporto</button>
+  <button data-p="month"><i>📅</i>Mese</button>
+  <button data-p="pay"><i>💶</i>Guadagno</button>
+  <button data-p="more"><i>⚙️</i>Altro</button>
+</nav>
 
 <script>
 var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:''}, cur='', mcur='';
+var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:'',set:{}}, cur='', mcur='', op=[];
 try{var s=localStorage.getItem(KEY); if(s) db=JSON.parse(s)}catch(e){}
-db.days=db.days||{}; db.fest=db.fest||{};
+db.days=db.days||{}; db.fest=db.fest||{}; db.set=Object.assign({ord:'',pf:'',pff:'',tra:'',alt:'',tr:''},db.set||{});
+var DEF={ord:'13,32219',pf:'25',pff:'55',tra:'46,48',alt:'',tr:'14,5'};
+if(!db.set.v){Object.keys(DEF).forEach(function(k){if(!db.set[k])db.set[k]=DEF[k]});db.set.v=2}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){msg('Salvataggio non disponibile in questo browser')}}
 function iso(d){var m=d.getMonth()+1,g=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(g<10?'0':'')+g}
 function it(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
@@ -135,17 +198,18 @@ function dayInfo(ds){
 /* Calcolo ore: 8:00-17:00 feriale = ordinario; altro = straordinario */
 function tm(s){var x=s.split(':');return +x[0]*60+ +x[1]}
 function split(r,info){
-  if(!r.a||!r.b)return {t:0,o:0,s:0};
+  if(!r.a||!r.b)return {t:0,o:0,s:0,w:0,f:0};
   var x=tm(r.a),y=tm(r.b); if(y<x)y+=1440;
   var t=y-x,o=0;
   if(!info.full)o=Math.max(0,Math.min(y,1020)-Math.max(x,480));
-  return {t:t,o:o,s:t-o};
+  return {t:t,o:o,s:t-o,w:info.full?0:t-o,f:info.full?t:0};
 }
-function totals(ds,rows){var i=dayInfo(ds),o=0,s=0;rows.forEach(function(r){var k=split(r,i);o+=k.o;s+=k.s});return {o:o,s:s,t:o+s,i:i}}
+function totals(ds,rows){var i=dayInfo(ds),o=0,w=0,f=0;rows.forEach(function(r){var k=split(r,i);o+=k.o;w+=k.w;f+=k.f});return {o:o,w:w,f:f,s:w+f,t:o+w+f,i:i}}
+function rsum(r,i){var k=split(r,dayInfo(cur));return '<b>'+(i+1)+'.</b> '+(r.a||'--:--')+'–'+(r.b||'--:--')+(r.act?' · '+esc(r.act):'')+(k.t?' · '+fmt(k.t):'')}
 function rowlab(r){var k=split(r,dayInfo(cur));return k.t?('Ord. '+fmt(k.o)+' · Str. '+fmt(k.s)):''}
 
 function load(d){
-  cur=d;mcur=d.slice(0,7);document.getElementById('date').value=d;
+  cur=d;mcur=d.slice(0,7);op=[];document.getElementById('date').value=d;
   document.getElementById('firma').value=db.firma||'';
   document.getElementById('fest').checked=!!db.fest[d];
   render();hist();
@@ -153,16 +217,21 @@ function load(d){
 function render(){
   var rows=day(),h='';
   rows.forEach(function(r,i){
-    h+='<div class="row"><div class="rown"><span>Attività '+(i+1)+'</span><span class="rl">'+rowlab(r)+'</span></div>'+
+    if(op[i]===undefined)op[i]=!(r.a&&r.b&&r.act);
+    var o=op[i];
+    h+='<div class="row'+(o?'':' shut')+'"><button class="rh" data-tg="'+i+'" aria-expanded="'+o+'"><span class="rs">'+rsum(r,i)+'</span><span class="ch">▾</span></button>'+
+    '<div class="rb"'+(o?'':' hidden')+'><div class="rown"><span></span><span class="rl">'+rowlab(r)+'</span></div>'+
     '<div class="t"><label class="f">Dalle<input type="time" data-i="'+i+'" data-k="a" value="'+r.a+'"></label>'+
     '<label class="f">Alle<input type="time" data-i="'+i+'" data-k="b" value="'+r.b+'"></label>'+
     '<button class="del" data-del="'+i+'" aria-label="Elimina attività '+(i+1)+'">✕</button></div>'+
     '<div class="g2" style="grid-template-columns:1fr"><label class="f">Attività<input data-i="'+i+'" data-k="act" value="'+esc(r.act)+'"></label>'+
     '<label class="f">Indirizzo<input data-i="'+i+'" data-k="ind" value="'+esc(r.ind)+'" autocomplete="street-address"></label></div>'+
     '<div class="g2"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" value="'+esc(r.cod)+'"></label>'+
-    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div></div>';
+    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div></div></div>';
   });
   document.getElementById('rows').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessuna attività. Tocca “Aggiungi attività”.</p>';
+  var tg=document.getElementById('tg');tg.hidden=!rows.length;
+  tg.textContent=op.some(function(x){return x})?'Comprimi tutte':'Espandi tutte';
   total();
 }
 function total(){
@@ -183,15 +252,17 @@ function hist(){
 document.getElementById('rows').addEventListener('input',function(e){
   var t=e.target,i=t.getAttribute('data-i');if(i===null)return;
   day()[i][t.getAttribute('data-k')]=t.value;save();total();
-  t.closest('.row').querySelector('.rl').textContent=rowlab(day()[i]);
+  var rw=t.closest('.row');rw.querySelector('.rl').textContent=rowlab(day()[i]);rw.querySelector('.rs').innerHTML=rsum(day()[i],+i);
 });
 document.getElementById('rows').addEventListener('click',function(e){
-  var d=e.target.getAttribute('data-del');if(d===null)return;
-  if(confirm('Eliminare questa attività?')){day().splice(+d,1);save();render();hist()}
+  var d=e.target.getAttribute('data-del');
+  if(d!==null){if(confirm('Eliminare questa attività?')){day().splice(+d,1);op.splice(+d,1);save();render();hist()}return}
+  var g=e.target.closest('[data-tg]');if(g){var i=+g.getAttribute('data-tg');op[i]=!op[i];render()}
 });
+document.getElementById('tg').onclick=function(){var any=op.some(function(x){return x});op=day().map(function(){return !any});render()};
 document.getElementById('add').onclick=function(){
   var r=day(),n=blank();if(r.length&&r[r.length-1].b)n.a=r[r.length-1].b;
-  r.push(n);save();render();hist();
+  r.push(n);op[r.length-1]=true;save();render();hist();
   var q=document.querySelectorAll('.row'),l=q[q.length-1];if(l)l.scrollIntoView({block:'center'});
 };
 document.getElementById('fest').onchange=function(e){if(e.target.checked)db.fest[cur]=true;else delete db.fest[cur];save();render()};
@@ -204,35 +275,71 @@ document.getElementById('firma').oninput=function(e){db.firma=e.target.value;sav
 document.getElementById('print').onclick=function(){window.print()};
 
 
-/* Riepilogo mensile */
+/* Riepilogo mensile e guadagno */
 var MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+function num(v){var x=parseFloat(String(v||'').replace(',','.'));return isNaN(x)?0:x}
+function money(x){try{return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(x)}catch(e){return x.toFixed(2)+' €'}}
+function pay(o,w,f){var S=db.set,r=num(S.ord);return {o:o/60*r,w:w/60*r*(1+num(S.pf)/100),f:f/60*r*(1+num(S.pff)/100)}}
 function mdata(){
   var ks=Object.keys(db.days).filter(function(k){return k.slice(0,7)===mcur&&db.days[k].length}).sort();
-  var o=0,s=0,l=[];
-  ks.forEach(function(k){var t=totals(k,db.days[k]);o+=t.o;s+=t.s;l.push({k:k,o:t.o,s:t.s,wd:t.i.wd})});
-  return {o:o,s:s,l:l};
+  var o=0,w=0,f=0,l=[];
+  ks.forEach(function(k){var t=totals(k,db.days[k]);o+=t.o;w+=t.w;f+=t.f;l.push({k:k,o:t.o,w:t.w,f:t.f,s:t.s,wd:t.i.wd})});
+  return {o:o,w:w,f:f,s:w+f,l:l};
 }
+function dl(d){return d.k.slice(8)+'/'+d.k.slice(5,7)+' '+d.wd.slice(0,3)}
 function mrender(){
-  var m=mdata(),y=mcur.slice(0,4),mo=+mcur.slice(5,7),h='';
-  document.getElementById('mname').textContent=MN[mo-1]+' '+y;
+  var m=mdata(),y=mcur.slice(0,4),mo=+mcur.slice(5,7),h='',nm=MN[mo-1]+' '+y;
+  Array.prototype.forEach.call(document.querySelectorAll('.mnm'),function(e){e.textContent=nm});
   document.getElementById('mo').textContent=fmt(m.o);
   document.getElementById('ms').textContent=fmt(m.s);
   document.getElementById('mt').textContent=fmt(m.o+m.s);
   document.getElementById('mdays').textContent='Giorni con attività: '+m.l.length;
-  m.l.forEach(function(d){h+='<div><span>'+d.k.slice(8)+'/'+d.k.slice(5,7)+' '+d.wd.slice(0,3)+'</span><span>Ord. '+fmt(d.o)+' · Str. '+fmt(d.s)+'</span></div>'});
+  m.l.forEach(function(d){h+='<div><span>'+dl(d)+'</span><span>Ord. '+fmt(d.o)+' · Str. '+fmt(d.s)+'</span></div>'});
   document.getElementById('mlist').innerHTML=h;
+  prender(m);
+}
+function prender(m){
+  m=m||mdata();
+  var S=db.set,r=num(S.ord),tr=num(S.tr),p=pay(m.o,m.w,m.f),
+      nd=m.l.filter(function(d){return d.o+d.s>0}).length,tra=nd*num(S.tra),alt=num(S.alt),
+      tot=p.o+p.w+p.f+tra+alt,h='';
+  document.getElementById('rates').textContent=r?('Paga oraria: ordinaria '+money(r)+' · straord. feriale '+money(r*(1+num(S.pf)/100))+' · sab/dom/festivi '+money(r*(1+num(S.pff)/100))):'Inserisci la paga oraria ordinaria per vedere il calcolo.';
+  function line(a,b,c){return '<div><span>'+a+(b?'<br><small style="color:var(--mute)">'+b+'</small>':'')+'</span><span class="money">'+c+'</span></div>'}
+  h+=line('Ordinarie',fmt(m.o),money(p.o));
+  h+=line('Straordinario feriale',fmt(m.w),money(p.w));
+  h+=line('Sabato, domenica e festivi',fmt(m.f),money(p.f));
+  if(num(S.tra))h+=line('Trasferte',nd+' giorni × '+money(num(S.tra)),money(tra));
+  if(alt)h+=line('Altre voci mensili','',money(alt));
+  h+='<div class="tt big"><span>Totale lordo</span><span class="money">'+money(tot)+'</span></div>';
+  if(tr>0)h+='<div><span>Trattenute stimate ('+String(tr).replace('.',',')+'%)</span><span class="money">−'+money(tot*tr/100)+'</span></div><div class="tt"><span>Netto stimato</span><span class="money">'+money(tot*(1-tr/100))+'</span></div>';
+  document.getElementById('pbox').innerHTML=h;
+  var l='';
+  m.l.forEach(function(d){var q=pay(d.o,d.w,d.f),x=q.o+q.w+q.f+((d.o+d.s)>0?num(S.tra):0);l+='<div><span>'+dl(d)+'</span><span class="money">'+money(x)+'</span></div>'});
+  document.getElementById('plist').innerHTML=l;
 }
 function mshift(n){var y=+mcur.slice(0,4),m=+mcur.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;mcur=y+'-'+(m<9?'0':'')+(m+1);mrender()}
-document.getElementById('mp').onclick=function(){mshift(-1)};
-document.getElementById('mn').onclick=function(){mshift(1)};
+Array.prototype.forEach.call(document.querySelectorAll('.mpb'),function(b){b.onclick=function(){mshift(-1)}});
+Array.prototype.forEach.call(document.querySelectorAll('.mnb'),function(b){b.onclick=function(){mshift(1)}});
+[['s-ord','ord'],['s-pf','pf'],['s-pff','pff'],['s-tra','tra'],['s-alt','alt'],['s-tr','tr']].forEach(function(p){
+  var e=document.getElementById(p[0]);e.value=db.set[p[1]]||'';
+  e.oninput=function(){db.set[p[1]]=e.value;save();prender()};
+});
 document.getElementById('mcopy').onclick=function(){
   var m=mdata(),t='RIEPILOGO '+MN[+mcur.slice(5,7)-1].toUpperCase()+' '+mcur.slice(0,4)+'\n\n';
-  m.l.forEach(function(d){t+=d.k.slice(8)+'/'+d.k.slice(5,7)+' '+d.wd.slice(0,3)+': Ord. '+fmt(d.o)+' | Str. '+fmt(d.s)+'\n'});
+  m.l.forEach(function(d){t+=dl(d)+': Ord. '+fmt(d.o)+' | Str. '+fmt(d.s)+'\n'});
   t+='\nTOTALE ORDINARIE: '+fmt(m.o)+'\nTOTALE STRAORDINARIE: '+fmt(m.s)+'\nTOTALE MESE: '+fmt(m.o+m.s)+'\nGiorni con attività: '+m.l.length+'\n';
   function ok(){msg('Riepilogo copiato')}
   function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){msg('Copia non riuscita')}a.remove()}
   try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
 };
+/* Menu a schede */
+function showPage(p){
+  ['day','month','pay','more'].forEach(function(k){document.getElementById('p-'+k).hidden=(k!==p)});
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-p')===p)});
+  if(p==='month'||p==='pay')mrender();
+  window.scrollTo(0,0);
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){showPage(b.getAttribute('data-p'))}});
 
 /* Testo leggibile */
 document.getElementById('copy').onclick=function(){
@@ -349,6 +456,7 @@ document.getElementById('rsf').onchange=function(e){
       Object.keys(d.days).forEach(function(k){db.days[k]=d.days[k]});
       Object.assign(db.fest,d.fest||{});
       if(d.firma)db.firma=d.firma;
+      if(d.set){Object.assign(db.set,d.set);['ord','pf','pff','tra','alt','tr'].forEach(function(k){document.getElementById('s-'+k).value=db.set[k]||''})}
       save();load(cur);msg('Backup ripristinato');
     }catch(x){msg('File non valido')}
   };
