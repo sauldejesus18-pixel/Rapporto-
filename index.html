@@ -8,10 +8,10 @@
 <link rel="icon" href="icon-192.png">
 <title>Rapporto giornaliero</title>
 <style>
-:root{--bg:#e9eef5;--paper:#f8fafd;--ink:#1f2a37;--mute:#5c6b7d;--line:#8896a8;--acc:#1f4e8c;--accfg:#fff;--warn:#a33a3a;--str:#9a5a00;
+:root{--bg:#e9eef5;--paper:#f8fafd;--ink:#1f2a37;--mute:#5c6b7d;--line:#8896a8;--acc:#1f4e8c;--accfg:#fff;--warn:#a33a3a;--str:#9a5a00;--ok:#2e7d4f;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;--ok:#6fcf97;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;--ok:#6fcf97;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:640px;margin:0 auto;padding:12px}
@@ -47,6 +47,27 @@ select{font:inherit;min-height:44px;width:100%;background:var(--paper);color:var
 #mlist div,.lst div{font-size:.85rem;border-top:1px dashed var(--line);margin-top:2px}
 #mbox .mh{align-items:center}
 #mbox .mh button{min-height:40px;min-width:48px}
+
+textarea{border:1px solid var(--line);padding:8px;width:100%;resize:vertical}
+.card{background:var(--paper);border:1.5px solid var(--line);padding:10px;margin-top:10px;display:grid;gap:10px}
+.card>*{min-width:0}
+.card h3{margin:0;font-size:1rem}
+.pc{display:block;width:100%;text-align:left;padding:10px;margin-bottom:8px;min-height:60px}
+.pc>span{display:block}
+.pc .pa{font-weight:bold}
+.pc .pm{font-size:.8rem;color:var(--mute);margin:2px 0 6px}
+.bd{display:inline-block;border:1px solid var(--line);padding:1px 8px;border-radius:10px;font-size:.78rem;margin:0 6px 4px 0;color:var(--mute)}
+.bd.r{color:var(--warn);border-color:var(--warn)}
+.bd.a{color:var(--str);border-color:var(--str)}
+.bd.g{color:var(--ok);border-color:var(--ok)}
+.stt{font-size:.9rem}
+.stt.r{color:var(--warn)}.stt.a{color:var(--str)}.stt.g{color:var(--ok)}
+a.bl{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.5px solid var(--line);border-radius:4px;color:var(--acc);text-decoration:none;font-weight:bold}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);padding:4px 10px;border-radius:14px;font-size:.85rem;background:var(--paper)}
+.chip.r{color:var(--warn);border-color:var(--warn)}.chip.a{color:var(--str);border-color:var(--str)}
+.stl div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line);font-size:.9rem}
+.stl button{min-height:36px;border:0;color:var(--warn);padding:0 8px}
 @media print{body{background:#fff;color:#000}.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 
 [hidden]{display:none!important}
@@ -141,6 +162,26 @@ html,body{overflow-x:hidden}
   <p class="help" style="text-align:center;margin-top:10px">Calcolo indicativo: controlla sempre la busta paga.</p>
 </section>
 
+<section class="pg" id="p-imp" hidden>
+  <div id="imp-list">
+    <h2>Impianti</h2>
+    <div class="chips" id="isum"></div>
+    <div style="display:grid;gap:8px;margin:10px 0">
+      <input id="iq" type="search" placeholder="Cerca per indirizzo, codice o matricola" aria-label="Cerca impianto">
+      <select id="iflt" aria-label="Filtro">
+        <option value="all">Tutti gli impianti</option>
+        <option value="sc">Con manutenzione scaduta</option>
+        <option value="ex">Scaduti o in scadenza (30 giorni)</option>
+        <option value="npo">Ordinaria da pianificare</option>
+        <option value="nps">Semestrale da pianificare</option>
+      </select>
+      <button id="inew" class="pri">+ Nuovo impianto</button>
+    </div>
+    <div id="ilist"></div>
+  </div>
+  <div id="imp-sch" hidden></div>
+</section>
+
 <section class="pg" id="p-more" hidden>
   <h2>Backup e impostazioni</h2>
   <p class="help" style="margin:0 0 10px">I dati restano nella memoria di questo telefono. Salva un backup ogni tanto.</p>
@@ -156,6 +197,8 @@ html,body{overflow-x:hidden}
   </details>
 </section>
 
+<datalist id="dl-id"></datalist><datalist id="dl-ind"></datalist>
+<datalist id="dl-att"><option value="Manutenzione ordinaria"><option value="Manutenzione semestrale"><option value="Riparazione"><option value="Sopralluogo"></datalist>
 <div class="msg" id="msg"></div>
 </div>
 
@@ -163,6 +206,7 @@ html,body{overflow-x:hidden}
   <button data-p="day" class="on"><i>📋</i>Rapporto</button>
   <button data-p="month"><i>📅</i>Mese</button>
   <button data-p="pay"><i>💶</i>Guadagno</button>
+  <button data-p="imp"><i>🛗</i>Impianti</button>
   <button data-p="more"><i>⚙️</i>Altro</button>
 </nav>
 
@@ -224,10 +268,10 @@ function render(){
     '<div class="t"><label class="f">Dalle<input type="time" data-i="'+i+'" data-k="a" value="'+r.a+'"></label>'+
     '<label class="f">Alle<input type="time" data-i="'+i+'" data-k="b" value="'+r.b+'"></label>'+
     '<button class="del" data-del="'+i+'" aria-label="Elimina attività '+(i+1)+'">✕</button></div>'+
-    '<div class="g2" style="grid-template-columns:1fr"><label class="f">Attività<input data-i="'+i+'" data-k="act" value="'+esc(r.act)+'"></label>'+
-    '<label class="f">Indirizzo<input data-i="'+i+'" data-k="ind" value="'+esc(r.ind)+'" autocomplete="street-address"></label></div>'+
-    '<div class="g2"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" value="'+esc(r.cod)+'"></label>'+
-    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div></div></div>';
+    '<div class="g2" style="grid-template-columns:1fr"><label class="f">Attività<input data-i="'+i+'" data-k="act" list="dl-att" value="'+esc(r.act)+'"></label>'+
+    '<label class="f">Indirizzo<input data-i="'+i+'" data-k="ind" list="dl-ind" value="'+esc(r.ind)+'"></label></div>'+
+    '<div class="g2"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" list="dl-id" value="'+esc(r.cod)+'"></label>'+
+    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div><div class="mk">'+mkHtml(r,i)+'</div></div></div>';
   });
   document.getElementById('rows').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessuna attività. Tocca “Aggiungi attività”.</p>';
   var tg=document.getElementById('tg');tg.hidden=!rows.length;
@@ -251,12 +295,19 @@ function hist(){
 }
 document.getElementById('rows').addEventListener('input',function(e){
   var t=e.target,i=t.getAttribute('data-i');if(i===null)return;
-  day()[i][t.getAttribute('data-k')]=t.value;save();total();
-  var rw=t.closest('.row');rw.querySelector('.rl').textContent=rowlab(day()[i]);rw.querySelector('.rs').innerHTML=rsum(day()[i],+i);
+  var r=day()[i],k=t.getAttribute('data-k'),rw=t.closest('.row'),p;
+  r[k]=t.value;
+  if(k==='cod'&&(p=pById(t.value))&&!r.ind){r.ind=p.ind;rw.querySelector('[data-k=ind]').value=p.ind}
+  if(k==='ind'&&(p=pByInd(t.value))&&!r.cod){r.cod=p.id;rw.querySelector('[data-k=cod]').value=p.id}
+  save();total();
+  rw.querySelector('.rl').textContent=rowlab(r);rw.querySelector('.rs').innerHTML=rsum(r,+i);
+  if(k==='act'||k==='cod'||k==='ind')rw.querySelector('.mk').innerHTML=mkHtml(r,+i);
 });
 document.getElementById('rows').addEventListener('click',function(e){
   var d=e.target.getAttribute('data-del');
   if(d!==null){if(confirm('Eliminare questa attività?')){day().splice(+d,1);op.splice(+d,1);save();render();hist()}return}
+  var mk=e.target.getAttribute('data-mark');
+  if(mk!==null){var rr=day()[+mk],mi=mkInfo(rr);if(mi){addInterv(mi.p,mi.t,cur,'da rapporto');e.target.closest('.mk').innerHTML=mkHtml(rr,+mk);msg('Manutenzione registrata sull’impianto')}return}
   var g=e.target.closest('[data-tg]');if(g){var i=+g.getAttribute('data-tg');op[i]=!op[i];render()}
 });
 document.getElementById('tg').onclick=function(){var any=op.some(function(x){return x});op=day().map(function(){return !any});render()};
@@ -334,9 +385,10 @@ document.getElementById('mcopy').onclick=function(){
 };
 /* Menu a schede */
 function showPage(p){
-  ['day','month','pay','more'].forEach(function(k){document.getElementById('p-'+k).hidden=(k!==p)});
+  ['day','month','pay','imp','more'].forEach(function(k){document.getElementById('p-'+k).hidden=(k!==p)});
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-p')===p)});
   if(p==='month'||p==='pay')mrender();
+  if(p==='imp'&&!curP)irender();
   window.scrollTo(0,0);
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){showPage(b.getAttribute('data-p'))}});
@@ -457,6 +509,7 @@ document.getElementById('rsf').onchange=function(e){
       Object.assign(db.fest,d.fest||{});
       if(d.firma)db.firma=d.firma;
       if(d.set){Object.assign(db.set,d.set);['ord','pf','pff','tra','alt','tr'].forEach(function(k){document.getElementById('s-'+k).value=db.set[k]||''})}
+      if(d.imp){var ix={};db.imp.forEach(function(p,i){ix[p.k]=i});d.imp.forEach(function(p){if(ix[p.k]!==undefined)db.imp[ix[p.k]]=p;else db.imp.push(p)});dlrender();irender()}
       save();load(cur);msg('Backup ripristinato');
     }catch(x){msg('File non valido')}
   };
@@ -464,6 +517,140 @@ document.getElementById('rsf').onchange=function(e){
 };
 if(location.protocol==='file:'||!window.claude||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))document.getElementById('offbox').style.display='none';
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+
+/* ---------- IMPIANTI ---------- */
+var SEED=[["1007311","Via Giacomo Peroni, 400 Pal. 1/A","00131","Roma","RM","MRL","CR6634","Automatiche telescopiche","Automatica semplice","","","","","","","","",""],["1007320","Via Giacomo Peroni, 400 Pal. 10/E","00131","Roma","","","","","","","","","","","","","",""],["1007312","Via Giacomo Peroni, 400 Pal. 2/A","00131","Roma","","","","","","","","","","","","","",""],["1007313","Via Giacomo Peroni, 400 Pal. 3/B","00131","","","","","","","","","","","","","","",""],["1007314","Via Giacomo Peroni, 400 Pal. 4/B","00131","","","","","","","","","","","","","","",""],["1007315","Via Giacomo Peroni, 400 Pal. 5/C","00131","","","","","","","","","","","","","","",""],["1007316","Via Giacomo Peroni, 400 Pal. 6/C","00131","","","","","","","","","","","","","","",""],["1007317","Via Giacomo Peroni, 400 Pal. 7/D","00131","","","","","","","","","","","","","","",""],["1007318","Via Giacomo Peroni, 400 Pal. 8/D","00131","","","","","","","","","","","","","","",""],["1007319","Via Giacomo Peroni, 400 Pal. 9/E","00131","","","","","","","","","","","","","","",""],["1028467","Via Bracco R., 20","00137","","","","","","","","","","","","","","",""],["1028188","Via Bracco R., 68","00137","","","","","","","","","","","","","","",""],["0965813","Via Checchi A., 11 Sc. A","00137","","","","","","","","","","","","","","",""],["0965814","Via Checchi A., 11 Sc. B","00137","","","","","","","","","","","","","","",""],["1012180","Via Ludovico di Breme, 100","00137","","","","","","","","","","","","","","",""],["1030692","Via Nino Martoglio, 58","00137","","","","","","","","","","","","","","",""],["1012176","Via Gaspara Stampa, 45","00137","","","","","","","","","","","","","","",""],["1012177","Via Gaspara Stampa, 60 Pal. 3","00137","","","","","","","","","","","","","","",""],["1028344","Via Luciano Zuccoli, 47 Sc. A","00137","","","","","","","","","","","","","","",""],["1028345","Via Luciano Zuccoli, 47 Sc. B","00137","","","","","","","","","","","","","","",""],["1039133","Via Luciano Zuccoli, 49","00137","","","","","","","","","","","","","","",""],["0967372","Via Belmonte Piceno, 20 Sc. A","00138","","","","","","","","","","","","","","",""],["0967373","Via Belmonte Piceno, 20 Sc. B","00138","","","","","","","","","","","","","","",""],["0967374","Via Belmonte Piceno, 20 Sc. C","00138","","","","","","","","","","","","","","",""],["1028300","Via della Bufalotta, 15","00139","","","","","","","","","","","","","","",""],["1040003","Piazza Leonardo da Vinci, 68","00139","","","","","","","","","","","","","","",""],["1040004","Piazza Leonardo da Vinci, 69","00139","","","","","","","","","","","","","","",""],["1028406","Piazza Leonardo da Vinci, 71","00139","","","","","","","","","","","","","","",""],["1040005","Piazza Leonardo da Vinci, 72","00139","","","","","","","","","","","","","","",""],["1040006","Piazza Leonardo da Vinci, 74","00139","","","","","","","","","","","","","","",""],["1040007","Piazza Leonardo da Vinci, 75","00139","","","","","","","","","","","","","","",""],["1040008","Piazza Leonardo da Vinci, 77","00139","","","","","","","","","","","","","","",""],["1040009","Piazza Leonardo da Vinci, 78","00139","","","","","","","","","","","","","","",""],["0950503","Via Antonio Fogazzaro, 42","00139","","","","","","","","","","","","","","",""],["1030296","Via Camillo Iacobini, 185 Sc. A","00139","Roma","RM","","48003","Automatiche centrali","Automatica semplice","320","4","4","4","Elti","","","",""],["1030297","Via Camillo Iacobini, 185 Sc. B","00139","Roma","RM","Elettrico","48009","Automatiche centrali","Automatica semplice","320","4","5","5","Elti","","","",""],["1030298","Via Camillo Iacobini, 185 Sc. C","00139","Roma","RM","Elettrico","","Automatiche centrali","Automatica semplice","320","4","5","5","Elti","","","",""],["1030299","Via Camillo Iacobini, 185 Sc. D","00139","Roma","RM","Elettrico","","Automatiche centrali","Automatica semplice","320","4","5","5","Elti","","","",""],["1034580","Via Monte Cervialto, 82 Sc. E","00139","Roma","EM","","","","","","","","","","","","",""],["1031766","Via Pier Ludovico Occhini, 6 Sc. A","00139","","","","","","","","","","","","","","",""],["1031767","Via Pier Ludovico Occhini, 6 Sc. B","00139","","","","","","","","","","","","","","",""],["1031768","Via Pier Ludovico Occhini, 6 Sc. C","00139","","","","","","","","","","","","","","",""],["1031769","Via Pier Ludovico Occhini, 6 Sc. D","00139","","","","","","","","","","","","","","",""],["1031816","Via Guglielmo Petroni, 32","00139","","","","","","","","","","","","","","",""],["1018803","Via Guglielmo Petroni, 32 Sc. A","00139","","","","","","","","","","","","","","",""],["1018804","Via Guglielmo Petroni, 32 Sc. B","00139","","","","","","","","","","","","","","",""],["1018805","Via Guglielmo Petroni, 32 Sc. C","00139","","","","","","","","","","","","","","",""],["0970947","Via Giuseppe Valmarana, 6 Sc. A","00139","","","","","","","","","","","","","","",""],["0970948","Via Giuseppe Valmarana, 6 Sc. B","00139","","","","","","","","","","","","","","",""],["0970949","Via Giuseppe Valmarana, 6 Sc. C","00139","","","","","","","","","","","","","","",""],["1028500","Viale Adriatico, 3","00141","Roma","RM","Elettrico","12982","Manuali a battente","Manuale","250","3","5","5","Elti","Safov","Legno e alluminio","",""],["0938635","Via Brennero, 9","00141","","","","","","","","","","","","","","",""],["0961593","Via Casale Giuliani, 75 Sc. A","00141","","","","","","","","","","","","","","",""],["1000782","Via Casale Giuliani, 75 Sc. B","00141","","","","","","","","","","","","","","",""],["1028382","Via Cervino, 1/F","00141","","","","","","","","","","","","","","",""],["1028465","Via Cimone, 12","00141","","","","","","","","","","","","","","",""],["1028980","Via Conca D'Oro, 289 Sc. A","00141","","","","","","","","","","","","","","",""],["1028981","Via Conca D'Oro, 289 Sc. B","00141","","","","","","","","","","","","","","",""],["1040001","Piazza Ischia, 6 Pal. C1","00141","","","","","","","","","","","","","","",""],["1028180","Piazza Ischia, 6 Pal. C2","00141","","","","","","","","","","","","","","",""],["1040000","Piazza Ischia, 6 Pal. D","00141","","","","","","","","","","","","","","",""],["1028274","Piazza Istria, 3","00141","","","","","","","","","","","","","","",""],["1028242","Via Montasio, 36","00141","","","","","","","","","","","","","","",""],["0963748","Via Montasio, 64","00141","","","","","","","","","","","","","","",""],["1028329","Via Monte Tomatico, 6","00141","","","","","","","","","","","","","","",""],["1028375","Via Picco dei Tre Signori, 39","00141","","","","","","","","","","","","","","",""],["0976795","Via dei Prati Fiscali, 201/A","00141","","","","","","","","","","","","","","",""],["0976796","Via dei Prati Fiscali, 201/B","00141","","","","","","","","","","","","","","",""],["1028364","Via Sacco Pastore, 4","00141","","","","","","","","","","","","","","",""],["1028307","Via Jacopo Sannazzaro, 84 Pal. A","00141","","","","","","","","","","","","","","",""],["1028308","Via Jacopo Sannazzaro, 84 Pal. B","00141","","","","","","","","","","","","","","",""],["1028445","Via Spluga, 16","00141","Roma","RM","Elettrico","13606","Manuali a battente","Manuale","320","4","6","6","","","Legno","","Da cambiare pulsante gewiss nel locale macchina"],["1014085","Viale Tirreno, 187 Fabbricato e Sc. III","00141","","","","","","","","","","","","","","",""],["1014086","Viale Tirreno, 187/F Sc. X","00141","","","","","","","","","","","","","","",""],["1014087","Viale Tirreno, 187/F Sc. XI","00141","","","","","","","","","","","","","","",""],["1014088","Viale Tirreno, 187/F Sc. XII","00141","","","","","","","","","","","","","","",""],["0938645","Via Trasone, 58/A","00141","","","","","","","","","","","","","","",""],["1040596","Via Val D'Ossola, 100","00141","Roma","RM","Elettrico","","Manuali a battente","Manuale","300","4","9","9","","","Legno","",""],["1040595","Via Val D'Ossola, 86","00141","","","","","","","","","","","","","","",""],["1028519","Via Val Trompia, 140","00141","","","","","","","","","","","","","","",""],["1028281","Via Valdinievole, 104","00141","","","","","","","","","","","","","","",""],["1028184","Via Valdinievole, 91 Sc. A","00141","Roma","RM","Elettrico","","Manuali a battente","Manuale","","","","","","","","",""],["1028185","Via Valdinievole, 91 Sc. B","00141","","","","","","","","","","","","","","",""],["1028284","Via Vallarsa, 42","00141","","","","","","","","","","","","","","",""],["1028264","Via Valle Borbera, 74","00141","","","","","","","","","","","","","","",""],["1028263","Via Valle Borbera, 82","00141","","","","","","","","","","","","","","",""],["1028186","Via Valle Corteno, 14 Sc. A","00141","","","","","","","","","","","","","","",""],["1028187","Via Valle Corteno, 14 Sc. B","00141","","","","","","","","","","","","","","",""],["1028349","Via Valle Corteno, 60","00141","","","","","","","","","","","","","","",""],["1040597","Via Valle Viola, 38","00141","","","","","","","","","","","","","","",""],["1028286","Via Valsassina, 49","00141","","","","","","","","","","","","","","",""],["0976098","Via Valsavaranche, 2/A","00141","","","","","","","","","","","","","","",""],["0976099","Via Valsavaranche, 2/B","00141","","","","","","","","","","","","","","",""],["0976100","Via Valsavaranche, 2/C","00141","","","","","","","","","","","","","","",""],["0976101","Via Valsavaranche, 2/D","00141","","","","","","","","","","","","","","",""],["0976102","Via Valsavaranche, 2/E","00141","","","","","","","","","","","","","","",""],["1028504","Via Valsolda, 141","00141","","","","","","","","","","","","","","",""],["1028301","Via Valsolda, 67","00141","","","","","","","","","","","","","","",""],["1007198","Via Valsugana, 20","00141","","","","","","","","","","","","","","",""],["0946027","Via Angelica Balabanoff, 100","00155","","","","","","","","","","","","","","",""],["0955813","Via Angelica Balabanoff, 21","00155","","","","","","","","","","","","","","",""],["0955814","Via Angelica Balabanoff, 25","00155","","","","","","","","","","","","","","",""],["0955815","Via Angelica Balabanoff, 29","00155","","","","","","","","","","","","","","",""],["0955816","Via Angelica Balabanoff, 31","00155","","","","","","","","","","","","","","",""],["0946020","Via Angelica Balabanoff, 76","00155","","","","","","","","","","","","","","",""],["0946021","Via Angelica Balabanoff, 80","00155","","","","","","","","","","","","","","",""],["0946022","Via Angelica Balabanoff, 82","00155","","","","","","","","","","","","","","",""],["0946023","Via Angelica Balabanoff, 84","00155","","","","","","","","","","","","","","",""],["0946024","Via Angelica Balabanoff, 88","00155","","","","","","","","","","","","","","",""],["0946025","Via Angelica Balabanoff, 92","00155","","","","","","","","","","","","","","",""],["0946026","Via Angelica Balabanoff, 96","00155","","","","","","","","","","","","","","",""],["0967356","Via Pietro Campilli, 14 Sc. B","00155","","","","","","","","","","","","","","",""],["0967357","Via Pietro Campilli, 20 Sc. C","00155","","","","","","","","","","","","","","",""],["0967358","Via Pietro Campilli, 22 Sc. D","00155","","","","","","","","","","","","","","",""],["0967355","Via Pietro Campilli, 6 Sc. A","00155","","","","","","","","","","","","","","",""],["0967350","Via Alberto Canaletti Gaudenti, 12","00155","","","","","","","","","","","","","","",""],["0967351","Via Alberto Canaletti Gaudenti, 14","00155","","","","","","","","","","","","","","",""],["0967352","Via Alberto Canaletti Gaudenti, 20","00155","","","","","","","","","","","","","","",""],["0967353","Via Alberto Canaletti Gaudenti, 40","00155","","","","","","","","","","","","","","",""],["0967354","Via Alberto Canaletti Gaudenti, 50","00155","","","","","","","","","","","","","","",""],["0967349","Via Alberto Canaletti Gaudenti, 8","00155","","","","","","","","","","","","","","",""],["0975920","Via Castel di Ieri, 21 Sc. O","00155","","","","","","","","","","","","","","",""],["0975921","Via Castel di Ieri, 21 Sc. P","00155","","","","","","","","","","","","","","",""],["0975922","Via Castel di Ieri, 21 Sc. Q","00155","","","","","","","","","","","","","","",""],["0975923","Via Castel di Ieri, 21 Sc. R","00155","","","","","","","","","","","","","","",""],["1015519","Via Virgilio Melandri, 184/A","00155","","","","","","","","","","","","","","",""],["1015520","Via Virgilio Melandri, 184/B","00155","","","","","","","","","","","","","","",""],["1015521","Via Virgilio Melandri, 184/C","00155","","","","","","","","","","","","","","",""],["1015522","Via Virgilio Melandri, 184/D","00155","","","","","","","","","","","","","","",""],["1015523","Via Virgilio Melandri, 184/E","00155","","","","","","","","","","","","","","",""],["1025883","Via Virgilio Melandri, 1 Sc. A","00155","","","","","","","","","","","","","","",""],["1025884","Via Virgilio Melandri, 1 Sc. B","00155","","","","","","","","","","","","","","",""],["1025885","Via Virgilio Melandri, 1 Sc. C","00155","","","","","","","","","","","","","","",""],["1025886","Via Virgilio Melandri, 1 Sc. D","00155","","","","","","","","","","","","","","",""],["1025887","Via Virgilio Melandri, 1 Sc. E","00155","","","","","","","","","","","","","","",""],["1007590","Via Virgilio Melandri, 71 Sc. D","00155","","","","","","","","","","","","","","",""],["1007589","Via Virgilio Melandri, 77 Sc. C","00155","","","","","","","","","","","","","","",""],["1007588","Via Virgilio Melandri, 81 Sc. B","00155","","","","","","","","","","","","","","",""],["1007587","Via Virgilio Melandri, 87 Sc. A","00155","","","","","","","","","","","","","","",""],["1012819","Via della Rustica, 251 Sc. A","00155","","","","","","","","","","","","","","",""],["1012820","Via della Rustica, 251 Sc. B","00155","","","","","","","","","","","","","","",""],["0967517","Via Angelica Balabanoff, 106","00156","","","","","","","","","","","","","","",""],["0967520","Via Angelica Balabanoff, 114","00156","","","","","","","","","","","","","","",""],["0967521","Via Angelica Balabanoff, 116","00156","","","","","","","","","","","","","","",""],["0967522","Via Angelica Balabanoff, 118","00156","","","","","","","","","","","","","","",""],["1031882","Via Bonifacio, 56 A Palazzina 1","00156","","","","","","","","","","","","","","",""],["1031884","Via Bonifacio, 56 A Palazzina 2","00156","","","","","","","","","","","","","","",""],["1031887","Via Bonifacio, 56 A Palazzina 3","00156","","","","","","","","","","","","","","",""],["1031890","Via Bonifacio, 56 A Palazzina 4","00156","","","","","","","","","","","","","","",""],["1031883","Via Bonifacio, 56 B Palazzina 1","00156","","","","","","","","","","","","","","",""],["1031885","Via Bonifacio, 56 B Palazzina 2","00156","","","","","","","","","","","","","","",""],["1031888","Via Bonifacio, 56 B Palazzina 3","00156","","","","","","","","","","","","","","",""],["1031891","Via Bonifacio, 56 B Palazzina 4","00156","","","","","","","","","","","","","","",""],["1031886","Via Bonifacio, 56 C Palazzina 2","00156","","","","","","","","","","","","","","",""],["1031889","Via Bonifacio, 56 C Palazzina 3","00156","","","","","","","","","","","","","","",""],["1031892","Via Bonifacio, 56 C Palazzina 4","00156","","","","","","","","","","","","","","",""],["1031877","Via Bonifacio, 56 Uff. 1","00156","","","","","","","","","","","","","","",""],["1031878","Via Bonifacio, 56 Uff. 2","00156","","","","","","","","","","","","","","",""],["1031879","Via Bonifacio, 56 Uff. 3","00156","","","","","","","","","","","","","","",""],["1031880","Via Bonifacio, 56 Uff. 4","00156","","","","","","","","","","","","","","",""],["0967900","Via Comte, 14","00156","","","","","","","","","","","","","","",""],["0967899","Via Comte, 6","00156","","","","","","","","","","","","","","",""],["1009500","Via Innocenti F., 46","00156","","","","","","","","","","","","","","",""],["0967901","Viale Marx, 14","00156","Roma","RM","Elettrico","61373","Automatiche centrali","","325","4","9","9","","Ceam","","",""],["0967902","Viale Marx, 18","00156","Roma","RM","Elettrico","","Automatiche centrali","Manuale","325","4","9","9","IMQ","Ceam","","",""],["0967903","Viale Marx, 22","00156","Roma","RM","Elettrico","61375","Manuali a battente","","","","9","9","","Ceam","","",""],["1023195","Via Bernardino Lotti N, 3","00157","","","","","","","","","","","","","","",""],["1023196","Via Feronia N., 92","00157","","","","","","","","","","","","","","",""],["1023197","Via Feronia N., 94","00157","","","","","","","","","","","","","","",""],["1028342","Via Giovanni Penta, 44","00157","","","","","","","","","","","","","","",""],["1028232","Via Piero Aloisi, 11","00158","","","","","","","","","","","","","","",""],["1005305","Via Pescosolido, 140","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Fare manutenzione"],["1005306","Via Pescosolido, 154","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Fare manutenzione"],["1005307","Via Pescosolido, 168","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Fare manutenzione"],["1005303","Via Pescosolido, 18","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Da pulire fossa\nFare manutenzione \nSostituire allarme, pulsante allarme batteria allarme \nSostituita batteria allarme 16/10/26"],["1005308","Via Pescosolido, 180","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Fare manutenzione \nDa sistemare luce vano"],["1005309","Via Pescosolido, 192","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Fare Manutenzioni"],["1005304","Via Pescosolido, 26","00158","Roma","RM","Elettrico","","","","320","4","9","","","","","","Fare Manutenzioni \nLubrificare impianto"],["1039492","Via Giuseppe Baracconi, 5/A - Via Nibby","00161","Roma","RM","","","Manuali a battente","","","","4","4","","","","","° Per provare gli apparecchi tocca essere in 2\n° Da equiparare le funi"],["0983379","Via Carnia, 15","00161","","","","","","","","","","","","","","",""],["1028393","Via Catania, 54","00161","","","","","","","","","","","","","","",""],["1007054","Via Catania, 71/A","00161","","","","","","","","","","","","","","",""],["0945858","Via Catania, 99","00161","Roma","RM","Elettrico","4328","Manuali a battente","Manuale","300","4","10 fermate","10 porte","SCES","Sabiem","Legno","",""],["0992727","Via Giovanni Battista De Rossi, 20/B","00161","","","","","","","","","","","","","","",""],["0979913","Piazza Lecce, 11 Sc. A","00161","","","","","","","","","","","","","","",""],["0979914","Piazza Lecce, 11 Sc. B","00161","","","","","","","","","","","","","","",""],["1018436","Largo Ettore Marchiafava, 3","00161","","","","","","","","","","","","","","",""],["1013488","Via Morichini, 22","00161","","","","","","","","","","","","","","",""],["0945808","Via Pavia, 32","00161","","","","","","","","","","","","","","","Macchina in basso da venire in 2"],["0967681","Via Ferdinando Maria Poggioli, 1","00161","","","","","","","","","","","","","","",""],["0967684","Via Ferdinando Maria Poggioli, 11","00161","","","","","","","","","","","","","","",""],["0967685","Via Ferdinando Maria Poggioli, 15","00161","","","","","","","","","","","","","","",""],["0967686","Via Ferdinando Maria Poggioli, 19","00161","","","","","","","","","","","","","","",""],["0967783","Via Ferdinando Maria Poggioli, 35 Sc. A","00161","","","","","","","","","","","","","","",""],["0967784","Via Ferdinando Maria Poggioli, 35 Sc. B","00161","","","","","","","","","","","","","","",""],["0967785","Via Ferdinando Maria Poggioli, 35 Sc. C","00161","","","","","","","","","","","","","","",""],["0967786","Via Ferdinando Maria Poggioli, 35 Sc. D","00161","","","","","","","","","","","","","","",""],["0967787","Via Ferdinando Maria Poggioli, 35 Sc. e","00161","","","","","","","","","","","","","","",""],["0967788","Via Ferdinando Maria Poggioli, 35 Sc. F","00161","","","","","","","","","","","","","","",""],["0967682","Via Ferdinando Maria Poggioli, 5","00161","","","","","","","","","","","","","","",""],["0967683","Via Ferdinando Maria Poggioli, 7","00161","","","","","","","","","","","","","","",""],["0993115","Via Villa Ricotti, 26 Sc. A","00161","","","","","","","","","","","","","","",""],["0993116","Via Villa Ricotti, 26 Sc. B","00161","","","","","","","","","","","","","","",""],["0955705","Via Balzani U., 8","00162","","","","","","","","","","","","","","",""],["0998275","Via Giovanni da Procida, 5/C","00162","","","","","","","","","","","","","","",""],["1024186","Via Giovanni da Procida, 5/C","00162","","","","","","","","","","","","","","",""],["1011143","Via dei Foscari, 7 Sc. A","00162","","","","","","","","","","","","","","",""],["1011144","Via dei Foscari, 7 Sc. B","00162","Roma","RM","Elettrico","","Manuali scorrevoli","Manuale","","","6","6","","","","",""],["0945645","Via S.ippolito, 19","00162","","","","","","","","","","","","","","",""],["0945644","Via S.ippolito, 21","00162","","","","","","","","","","","","","","",""],["0945807","Via S.ippolito, 15 Sc. A","00162","","","","","","","","","","","","","","",""],["1028315","Via Stevenson E., 24 Sc. Q","00162","Roma","RM","Elettrico","3110","Manuali a battente","Manuale","300","4","7","7","Sces","Otis","Legno","",""],["1031526","Via dell'Antracite, 3","00173","","","","","","","","","","","","","","",""],["0974127","Via Arbia, 7","00198","Roma","RM","Elettrico","7884","Manuali a battente","Manuale","","","","","","","Legno","","Macchina in basso"],["0945787","Via Ghirza, 16","00198","","","","","","","","","","","","","","",""],["0967647","Viale Gorizia, 16","00198","","","","","","","","","","","","","","",""],["1028223","Viale Regina Margherita, 251","00198","","","","","","","","","","","","","","",""],["0945934","Viale Regina Margherita, 270 Sc. A","00198","","","","","","","","","","","","","","",""],["0945935","Viale Regina Margherita, 270 Sc. B","00198","","","","","","","","","","","","","","",""],["0945726","Via S.costanza, 24","00198","","","","","","","","","","","","","","",""],["1035064","Via Casperia, 30","00199","","","","","","","","","","","","","","",""],["1028348","Viale Eritrea, 21 Sc. A","00199","","","","","","","","","","","","","","",""],["1040011","Viale Eritrea, 21 Sc. B","00199","","","","","","","","","","","","","","",""],["1040012","Viale Eritrea, 21 Sc. C","00199","","","","","","","","","","","","","","",""],["1033073","Via Giuseppe Martucci, 30","00199","","","","","","","","","","","","","","Pedana",""],["0988759","Via Poggio Moiano, 1","00199","","","","","","","","","","","","","","",""],["1028376","Via S.crescenziano, 20 Sc. A","00199","","","","","","","","","","","","","","",""],["1031763","Via Salaria, 352/B","00199","","","","","","","","","","","","","","",""],["1028421","Via Val D'Ala, 28","00199","","","","","","","","","","","","","","",""],["938596","Via Nomentana, 873 SC.A","","Roma","RM","","","","","","","","","","","","",""],["938597","Via Nomentana, 873 SC.B","","Roma","RM","","","","","","","","","","","","",""],["938598","Via Nomentana, 873 SC.C","","Roma","RM","","","","","","","","","","","","",""],["938599","Via Nomentana, 873 SC.D","","Roma","RM","","","","","","","","","","","","",""]];
+if(!Array.isArray(db.imp)){
+  db.imp=SEED.map(function(a){return {k:a[0],id:a[0],ind:a[1],cap:a[2],citta:a[3],prov:a[4],tipo:a[5],matr:a[6],porte:a[7],man:a[8],port:a[9],pers:a[10],ferm:a[11],nporte:a[12],ente:a[13],marca:a[14],mat:a[15],mod:a[16],note:a[17],ol:'',oc:'',on:'',sl:'',st:[]}});
+  save();
+}
+var curP=null;
+var FLD=[['id','Codice impianto (Cod. Imp.)'],['ind','Indirizzo'],['cap','CAP'],['citta','Città'],['prov','Provincia'],['matr','Matricola'],['tipo','Tipo impianto'],['marca','Marca'],['mod','Modello'],['porte','Tipo porte'],['man','Tipo manovra'],['port','Portata (kg)'],['pers','N. persone'],['ferm','N. fermate'],['nporte','N. porte'],['ente','Ente verificatore'],['mat','Materiale cabina']];
+function pK(k){for(var i=0;i<db.imp.length;i++)if(db.imp[i].k===k)return db.imp[i];return null}
+function pById(v){v=String(v||'').trim();if(!v)return null;for(var i=0;i<db.imp.length;i++)if(db.imp[i].id===v)return db.imp[i];return null}
+function pByInd(v){v=String(v||'').trim().toLowerCase();if(!v)return null;for(var i=0;i<db.imp.length;i++)if((db.imp[i].ind||'').trim().toLowerCase()===v)return db.imp[i];return null}
+function dlrender(){
+  var a='',b='';
+  db.imp.forEach(function(p){if(p.id)a+='<option value="'+esc(p.id)+'" label="'+esc(p.ind)+'">';if(p.ind)b+='<option value="'+esc(p.ind)+'" label="'+esc(p.id)+'">'});
+  document.getElementById('dl-id').innerHTML=a;document.getElementById('dl-ind').innerHTML=b;
+}
+function pd(s){var x=s.split('-');return new Date(+x[0],+x[1]-1,+x[2],12)}
+function addD(s,n){var d=pd(s);d.setDate(d.getDate()+n);return iso(d)}
+function addM(s,n){var d=pd(s),g=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);var l=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(g,l));return iso(d)}
+function diffD(s){return Math.round((pd(s)-pd(iso(new Date())))/86400000)}
+function nextOrd(p){var c=Math.round(num(p.oc));return (c>0&&p.ol)?addD(p.ol,c):(p.on||'')}
+function nextSem(p){return p.sl?addM(p.sl,6):''}
+function stt(nx){
+  if(!nx)return {c:'n',t:'da pianificare',v:99999,d:''};
+  var d=diffD(nx);
+  if(d<0)return {c:'r',t:'scaduta da '+(-d)+' gg',v:d,d:nx};
+  if(d===0)return {c:'a',t:'oggi',v:0,d:nx};
+  if(d<=30)return {c:'a',t:'tra '+d+' gg',v:d,d:nx};
+  return {c:'g',t:it(nx),v:d,d:nx};
+}
+function mapsUrl(p){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.ind||'')+', '+(p.cap||'')+' '+(p.citta||'Roma'))}
+function addInterv(p,t,d,n){
+  if(p.st.some(function(x){return x.d===d&&x.t===t}))return false;
+  p.st.push({d:d,t:t,n:n||''});
+  if(t==='ord'){if(!p.ol||d>p.ol)p.ol=d;if(!(num(p.oc)>0)&&p.on&&p.on<=d)p.on=''}
+  else if(!p.sl||d>p.sl)p.sl=d;
+  save();return true;
+}
+function mkInfo(r){
+  var p=pById(r.cod);if(!p)return null;var a=(r.act||'').toLowerCase(),t=/semestral/.test(a)?'sem':(/manutenzione/.test(a)&&/ordinaria/.test(a))?'ord':null;
+  return t?{p:p,t:t}:null;
+}
+function mkHtml(r,i){
+  var m=mkInfo(r);if(!m)return '';
+  var nm=m.t==='ord'?'ordinaria':'semestrale';
+  if(m.p.st.some(function(x){return x.d===cur&&x.t===m.t}))return '<div class="help" style="margin-top:8px">✓ Manutenzione '+nm+' già segnata sull’impianto</div>';
+  return '<button class="pri" data-mark="'+i+'" style="width:100%;margin-top:8px">Segna manutenzione '+nm+' sull’impianto</button>';
+}
+function badge(l,s){return '<span class="bd '+s.c+'">'+l+': '+s.t+'</span>'}
+function irender(){
+  var L=db.imp,q=document.getElementById('iq').value.trim().toLowerCase(),f=document.getElementById('iflt').value,sc=0,ex=0;
+  L.forEach(function(p){var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v);if(m<0)sc++;else if(m<=30)ex++});
+  document.getElementById('isum').innerHTML='<span class="chip">'+L.length+' impianti</span><span class="chip'+(sc?' r':'')+'">'+sc+' scadute</span><span class="chip'+(ex?' a':'')+'">'+ex+' in scadenza</span>';
+  var R=L.filter(function(p){
+    var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v);
+    if(q&&((p.id+' '+p.ind+' '+p.matr+' '+p.cap).toLowerCase().indexOf(q)<0))return false;
+    if(f==='sc')return m<0; if(f==='ex')return m<=30; if(f==='npo')return a.c==='n'; if(f==='nps')return b.c==='n';
+    return true;
+  });
+  R.sort(function(x,y){
+    if(f==='sc'||f==='ex'){return Math.min(stt(nextOrd(x)).v,stt(nextSem(x)).v)-Math.min(stt(nextOrd(y)).v,stt(nextSem(y)).v)}
+    return (x.ind||'').localeCompare(y.ind||'','it',{numeric:true});
+  });
+  var h='';
+  R.forEach(function(p){h+='<button class="pc" data-pid="'+esc(p.k)+'"><span class="pa">'+esc(p.ind||'(senza indirizzo)')+'</span><span class="pm">'+esc(p.id)+(p.matr?' · matr. '+esc(p.matr):'')+'</span><span>'+badge('Ord.',stt(nextOrd(p)))+badge('Sem.',stt(nextSem(p)))+'</span></button>'});
+  document.getElementById('ilist').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessun impianto trovato.</p>';
+}
+function openP(k){
+  curP=k;document.getElementById('imp-list').hidden=true;document.getElementById('imp-sch').hidden=false;pscheda();window.scrollTo(0,0);
+}
+function closeP(){curP=null;document.getElementById('imp-sch').hidden=true;document.getElementById('imp-list').hidden=false;dlrender();irender();window.scrollTo(0,0)}
+function pscheda(){
+  var p=pK(curP);if(!p){closeP();return}
+  var a=stt(nextOrd(p)),b=stt(nextSem(p)),auto=num(p.oc)>0&&p.ol,h='';
+  h+='<button id="ib" class="tg" data-act="back">‹ Tutti gli impianti</button>';
+  h+='<div class="card"><h3 id="ptit">'+esc(p.ind||'Nuovo impianto')+'</h3><div class="help">Codice '+esc(p.id||'—')+(p.matr?' · matricola '+esc(p.matr):'')+'</div><a id="pmap" class="bl" href="'+esc(mapsUrl(p))+'" target="_blank" rel="noopener">Apri in Google Maps</a></div>';
+  h+='<div class="card"><h3>Manutenzione ordinaria</h3>'+
+     '<div class="g2"><label class="f">Ultima fatta<input type="date" data-f="ol" value="'+esc(p.ol)+'"></label>'+
+     '<label class="f">Cadenza (giorni)<input inputmode="numeric" data-f="oc" placeholder="facoltativa" value="'+esc(p.oc)+'"></label></div>'+
+     (auto?'':'<label class="f">Prossima (la decidi tu)<input type="date" data-f="on" value="'+esc(p.on)+'"></label>')+
+     '<div class="stt '+a.c+'">'+(a.d?('Prossima: '+it(a.d)+(a.c==='g'?'':' · '+a.t)):'Prossima: da pianificare')+(auto?' (calcolata dalla cadenza)':'')+'</div></div>';
+  h+='<div class="card"><h3>Manutenzione semestrale</h3>'+
+     '<label class="f">Ultima fatta<input type="date" data-f="sl" value="'+esc(p.sl)+'"></label>'+
+     '<div class="stt '+b.c+'">'+(b.d?('Prossima: '+it(b.d)+(b.c==='g'?'':' · '+b.t)):'Prossima: da pianificare')+' (ogni 6 mesi)</div></div>';
+  h+='<div class="card"><h3>Segna intervento fatto</h3><label class="f">Data intervento<input type="date" id="fd" value="'+iso(new Date())+'"></label>'+
+     '<div class="g2"><button class="pri" data-act="ford">Ordinaria fatta</button><button class="pri" data-act="fsem">Semestrale fatta</button></div></div>';
+  var sh='';
+  p.st.map(function(x,j){return {x:x,j:j}}).sort(function(u,v){return v.x.d<u.x.d?-1:v.x.d>u.x.d?1:0}).forEach(function(o){
+    sh+='<div><span>'+it(o.x.d)+' · '+(o.x.t==='ord'?'Ordinaria':'Semestrale')+(o.x.n?' · '+esc(o.x.n):'')+'</span><button data-act="delst" data-j="'+o.j+'" aria-label="Elimina intervento">✕</button></div>';
+  });
+  h+='<div class="card"><h3>Storico interventi</h3><div class="stl">'+(sh||'<div style="color:var(--mute)">Nessun intervento registrato.</div>')+'</div></div>';
+  h+='<div class="card"><h3>Dati dell’impianto</h3><div class="g2" style="margin:0">';
+  FLD.forEach(function(F){h+='<label class="f"'+(F[0]==='ind'||F[0]==='id'?' style="grid-column:1/-1"':'')+'>'+F[1]+'<input data-f="'+F[0]+'" value="'+esc(p[F[0]])+'"></label>'});
+  h+='</div></div>';
+  h+='<div class="card"><h3>Note</h3><textarea data-f="note" rows="5" aria-label="Note">'+esc(p.note)+'</textarea></div>';
+  h+='<button data-act="del" style="width:100%;margin-top:10px;color:var(--warn)">Elimina impianto</button>';
+  document.getElementById('imp-sch').innerHTML=h;
+}
+document.getElementById('ilist').addEventListener('click',function(e){var b=e.target.closest('[data-pid]');if(b)openP(b.getAttribute('data-pid'))});
+document.getElementById('iq').oninput=irender;
+document.getElementById('iflt').onchange=irender;
+document.getElementById('inew').onclick=function(){
+  var p={k:'n'+Date.now(),id:'',ind:'',cap:'',citta:'',prov:'',tipo:'',matr:'',porte:'',man:'',port:'',pers:'',ferm:'',nporte:'',ente:'',marca:'',mat:'',mod:'',note:'',ol:'',oc:'',on:'',sl:'',st:[]};
+  db.imp.push(p);save();openP(p.k);
+};
+var SCH=document.getElementById('imp-sch');
+SCH.addEventListener('input',function(e){
+  var f=e.target.getAttribute('data-f');if(!f)return;var p=pK(curP);if(!p)return;
+  p[f]=e.target.value;save();
+  if(f==='id'||f==='ind'||f==='cap'||f==='citta'){document.getElementById('pmap').href=mapsUrl(p);if(f==='ind')document.getElementById('ptit').textContent=p.ind||'Nuovo impianto'}
+  if(f==='id'||f==='ind')dlrender();
+});
+SCH.addEventListener('change',function(e){var f=e.target.getAttribute('data-f');if(f==='ol'||f==='oc'||f==='on'||f==='sl')pscheda()});
+SCH.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;var act=t.getAttribute('data-act'),p=pK(curP);
+  if(act==='back'){closeP();return}
+  if(!p)return;
+  if(act==='ford'||act==='fsem'){
+    var d=document.getElementById('fd').value||iso(new Date());
+    if(addInterv(p,act==='ford'?'ord':'sem',d,''))msg('Intervento registrato');else msg('Già registrato per quella data');
+    pscheda();return;
+  }
+  if(act==='delst'){
+    var j=+t.getAttribute('data-j'),x=p.st[j];if(!x)return;p.st.splice(j,1);
+    var ds=p.st.filter(function(y){return y.t===x.t}).map(function(y){return y.d}).sort(),last=ds.length?ds[ds.length-1]:'';
+    if(x.t==='ord'&&p.ol===x.d)p.ol=last;if(x.t==='sem'&&p.sl===x.d)p.sl=last;
+    save();pscheda();return;
+  }
+  if(act==='del'){
+    if(confirm('Eliminare questo impianto e il suo storico?')){db.imp=db.imp.filter(function(q){return q.k!==p.k});save();closeP()}
+  }
+});
+dlrender();
 load(iso(new Date()));
 </script>
 </body>
