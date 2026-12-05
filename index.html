@@ -13,7 +13,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;--ok:#6fcf97;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#10151c;--paper:#1a212b;--ink:#e6ecf4;--mute:#9aa8b9;--line:#4a586a;--acc:#7fb0f0;--accfg:#0d1520;--warn:#f08a8a;--str:#f0b45a;--ok:#6fcf97;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:1rem;line-height:1.4;font-family:var(--ff,Georgia,"Times New Roman",serif);-webkit-text-size-adjust:100%}
 .wrap{max-width:640px;margin:0 auto;padding:12px}
 .head{border:1.5px solid var(--line);background:var(--paper);display:flex;align-items:stretch}
 .head h1{flex:1;margin:0;padding:12px;font-size:1.15rem;text-align:center;letter-spacing:.02em}
@@ -68,7 +68,23 @@ a.bl{display:flex;align-items:center;justify-content:center;min-height:44px;bord
 .chip.r{color:var(--warn);border-color:var(--warn)}.chip.a{color:var(--str);border-color:var(--str)}
 .stl div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line);font-size:.9rem}
 .stl button{min-height:36px;border:0;color:var(--warn);padding:0 8px}
-@media print{body{background:#fff;color:#000}.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
+
+.dsec{background:var(--paper);border:1.5px solid var(--line);margin-top:10px}
+.dsec>summary{cursor:pointer;font-weight:bold;min-height:50px;display:flex;align-items:center;padding:0 12px}
+.dbody{display:grid;gap:12px;padding:4px 12px 14px}
+.dbody>*{min-width:0}
+.sws{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:42px;height:42px;min-height:42px;border-radius:50%;padding:0;border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+.fe{border:1px solid var(--line);padding:8px;display:grid;gap:8px}
+.fe>*{min-width:0}
+.fb{display:flex;gap:8px;align-items:center}
+.fb button{min-height:40px;min-width:44px}
+.fb .dng{color:var(--warn);margin-left:auto}
+
+.chk.k{color:var(--ink);font-size:1rem;margin:0}
+.f.lk input,.f.lk textarea,.f.lk select{opacity:.7}
+@media print{body{background:#fff;color:#000}.tabs,#tg,.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 
 [hidden]{display:none!important}
 .sum #pbox{display:block;padding:0}
@@ -121,12 +137,6 @@ html,body{overflow-x:hidden}
     <div class="tt"><span>Totale</span><span id="tot">0h 00m</span></div>
   </div>
   <div class="foot"><label class="f">Firma tecnico (nome)<input id="firma" autocomplete="name"></label></div>
-  <div class="acts">
-    <button id="img" class="pri">Salva come immagine</button>
-    <button id="share" class="pri">Condividi immagine</button>
-    <button id="copy">Copia testo</button>
-    <button id="print">Stampa / PDF</button>
-  </div>
 </section>
 
 <section class="pg" id="p-month" hidden>
@@ -138,7 +148,6 @@ html,body{overflow-x:hidden}
     <div class="tt"><span>Totale mese</span><span id="mt">0h 00m</span></div>
     <div style="color:var(--mute);font-size:.85rem"><span id="mdays"></span></div>
   </div>
-  <button id="mcopy" style="width:100%;margin:10px 0">Copia riepilogo mese</button>
   <div class="sum lst" id="mlist"></div>
 </section>
 
@@ -171,7 +180,7 @@ html,body{overflow-x:hidden}
       <select id="iflt" aria-label="Filtro">
         <option value="all">Tutti gli impianti</option>
         <option value="sc">Con manutenzione scaduta</option>
-        <option value="ex">Scaduti o in scadenza (30 giorni)</option>
+        <option value="ex">Scaduti o in scadenza</option>
         <option value="npo">Ordinaria da pianificare</option>
         <option value="nps">Semestrale da pianificare</option>
       </select>
@@ -183,18 +192,76 @@ html,body{overflow-x:hidden}
 </section>
 
 <section class="pg" id="p-more" hidden>
-  <h2>Backup e impostazioni</h2>
-  <p class="help" style="margin:0 0 10px">I dati restano nella memoria di questo telefono. Salva un backup ogni tanto.</p>
-  <div class="acts" style="margin-top:0">
-    <button id="bk" class="pri">Salva backup</button>
-    <button id="rs">Ripristina backup</button>
-  </div>
-  <input type="file" id="rsf" accept=".json,application/json" hidden>
-  <details class="foot" id="offbox">
-    <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer"><b>Usare l’app senza internet</b></summary>
-    <p style="margin:6px 0">Tocca “Scarica app offline”, poi apri il file dalla cartella Download con Chrome.</p>
-    <button id="off" class="pri" style="width:100%">Scarica app offline</button>
-  </details>
+  <h2>Impostazioni</h2>
+
+  <details class="dsec"><summary>🎨 Aspetto dell’app</summary><div class="dbody">
+    <div class="f">Colore dell’app</div>
+    <div class="sws" id="sws"></div>
+    <label class="f">Colore personalizzato<input type="color" id="cc" value="#1f4e8c" style="height:44px;padding:2px"></label>
+    <label class="f">Tema<select id="th"><option value="auto">Automatico (come il telefono)</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select></label>
+    <label class="f">Carattere<select id="ff"><option value="serif">Con grazie (classico)</option><option value="sans">Senza grazie (moderno)</option><option value="leg">Alta leggibilità</option><option value="mono">Spaziatura fissa</option></select></label>
+    <label class="f">Dimensione del testo: <b id="fsv"></b><input type="range" id="fs" min="14" max="20" step="1" style="border:0"></label>
+    <div class="help">Anteprima: Via Giacomo Peroni, 400 · Manutenzione ordinaria 08:00–12:00</div>
+  </div></details>
+
+  <details class="dsec"><summary>🛗 Schede degli impianti</summary><div class="dbody">
+    <div class="help">Rinomina i campi, cambia il tipo, aggiungine di nuovi o rimuovi quelli che non usi. Per i campi “Scelta” scrivi le voci del menu, una per riga.</div>
+    <div id="fed" style="display:grid;gap:10px"></div>
+    <button id="fadd" class="pri">+ Aggiungi campo</button>
+  </div></details>
+
+  <details class="dsec"><summary>🔧 Manutenzioni</summary><div class="dbody">
+    <label class="f">Avvisa in anticipo di (giorni)<input id="cw" inputmode="numeric"></label>
+    <label class="f">Cadenza della manutenzione semestrale (mesi)<input id="cs" inputmode="numeric"></label>
+  </div></details>
+
+  <details class="dsec"><summary>📤 Rapporto del giorno (immagine, testo)</summary><div class="dbody">
+    <label class="f">Giorno del rapporto<input type="date" id="xdate"></label>
+    <div class="g2" style="margin:0">
+      <button id="img" class="pri">Salva come immagine</button>
+      <button id="share" class="pri">Condividi immagine</button>
+      <button id="copy">Copia testo</button>
+      <button id="print">Stampa / PDF</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="mpb" aria-label="Mese precedente">‹</button><b class="mnm"></b><button class="mnb" aria-label="Mese successivo">›</button></div>
+    <button id="mcopy">Copia riepilogo del mese</button>
+  </div></details>
+
+  <details class="dsec"><summary>📄 Salva in PDF o Excel</summary><div class="dbody">
+    <div class="f">Cosa vuoi salvare?</div>
+    <label class="chk k"><input type="checkbox" class="xs" value="rap" checked> Rapporti (attività svolte)</label>
+    <label class="chk k"><input type="checkbox" class="xs" value="rie" checked> Riepilogo ore per giorno</label>
+    <label class="chk k"><input type="checkbox" class="xs" value="gua"> Guadagno</label>
+    <label class="chk k"><input type="checkbox" class="xs" value="imp"> Impianti</label>
+    <label class="chk k"><input type="checkbox" class="xs" value="sto"> Storico manutenzioni</label>
+    <label class="f">Periodo (per rapporti, ore, guadagno e storico)
+      <select id="xp"><option value="month">Mese scelto</option><option value="day">Un giorno</option><option value="range">Dal … al …</option><option value="all">Tutto</option></select></label>
+    <div id="xpm" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="mpb" aria-label="Mese precedente">‹</button><b class="mnm"></b><button class="mnb" aria-label="Mese successivo">›</button></div>
+    <label class="f" id="xpd" hidden>Giorno<input type="date" id="xd1"></label>
+    <div class="g2" id="xpr" hidden style="margin:0"><label class="f">Dal<input type="date" id="xf"></label><label class="f">Al<input type="date" id="xt"></label></div>
+    <div id="xi" hidden style="display:grid;gap:10px">
+      <label class="f">Impianti da includere<select id="xif"><option value="all">Tutti</option><option value="sc">Solo con manutenzione scaduta</option><option value="ex">Scaduti o in scadenza</option></select></label>
+      <div class="f">Colonne degli impianti</div>
+      <div id="xc" style="display:grid;gap:8px"></div>
+    </div>
+    <div class="g2" style="margin:0"><button id="xxl" class="pri">Salva Excel</button><button id="xpdf" class="pri">Salva PDF</button></div>
+    <label class="chk k"><input type="checkbox" id="xsh"> Condividi invece di salvare (WhatsApp, email…)</label>
+  </div></details>
+
+  <details class="dsec"><summary>💾 Backup e dati</summary><div class="dbody">
+    <div class="help">I dati restano nella memoria di questo telefono. Il backup comprende rapporti, impianti, paghe e impostazioni.</div>
+    <div class="g2" style="margin:0">
+      <button id="bk" class="pri">Salva backup</button>
+      <button id="rs">Ripristina backup</button>
+    </div>
+    <input type="file" id="rsf" accept=".json,application/json" hidden>
+    <details class="foot" id="offbox">
+      <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer"><b>Usare l’app senza internet</b></summary>
+      <p style="margin:6px 0">Tocca “Scarica app offline”, poi apri il file dalla cartella Download con Chrome.</p>
+      <button id="off" class="pri" style="width:100%">Scarica app offline</button>
+    </details>
+    <button id="rcfg">Ripristina le impostazioni predefinite</button>
+  </div></details>
 </section>
 
 <datalist id="dl-id"></datalist><datalist id="dl-ind"></datalist>
@@ -207,7 +274,7 @@ html,body{overflow-x:hidden}
   <button data-p="month"><i>📅</i>Mese</button>
   <button data-p="pay"><i>💶</i>Guadagno</button>
   <button data-p="imp"><i>🛗</i>Impianti</button>
-  <button data-p="more"><i>⚙️</i>Altro</button>
+  <button data-p="more"><i>⚙️</i>Impostazioni</button>
 </nav>
 
 <script>
@@ -253,7 +320,7 @@ function rsum(r,i){var k=split(r,dayInfo(cur));return '<b>'+(i+1)+'.</b> '+(r.a|
 function rowlab(r){var k=split(r,dayInfo(cur));return k.t?('Ord. '+fmt(k.o)+' · Str. '+fmt(k.s)):''}
 
 function load(d){
-  cur=d;mcur=d.slice(0,7);op=[];document.getElementById('date').value=d;
+  cur=d;mcur=d.slice(0,7);op=[];document.getElementById('date').value=d;document.getElementById('xdate').value=d;
   document.getElementById('firma').value=db.firma||'';
   document.getElementById('fest').checked=!!db.fest[d];
   render();hist();
@@ -323,7 +390,7 @@ document.getElementById('next').onclick=function(){shift(1)};
 document.getElementById('today').onclick=function(){load(iso(new Date()))};
 document.getElementById('hist').onchange=function(e){if(e.target.value)load(e.target.value)};
 document.getElementById('firma').oninput=function(e){db.firma=e.target.value;save()};
-document.getElementById('print').onclick=function(){window.print()};
+document.getElementById('print').onclick=function(){showPage('day');setTimeout(function(){window.print()},250)};
 
 
 /* Riepilogo mensile e guadagno */
@@ -388,7 +455,8 @@ function showPage(p){
   ['day','month','pay','imp','more'].forEach(function(k){document.getElementById('p-'+k).hidden=(k!==p)});
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-p')===p)});
   if(p==='month'||p==='pay')mrender();
-  if(p==='imp'&&!curP)irender();
+  if(p==='imp'){if(curP)pscheda();else irender()}
+  if(p==='more')xsync();
   window.scrollTo(0,0);
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){showPage(b.getAttribute('data-p'))}});
@@ -510,6 +578,7 @@ document.getElementById('rsf').onchange=function(e){
       if(d.firma)db.firma=d.firma;
       if(d.set){Object.assign(db.set,d.set);['ord','pf','pff','tra','alt','tr'].forEach(function(k){document.getElementById('s-'+k).value=db.set[k]||''})}
       if(d.imp){var ix={};db.imp.forEach(function(p,i){ix[p.k]=i});d.imp.forEach(function(p){if(ix[p.k]!==undefined)db.imp[ix[p.k]]=p;else db.imp.push(p)});dlrender();irender()}
+      if(d.cfg){db.cfg=d.cfg;normCfg();applyApp();syncSet();fedit()}
       save();load(cur);msg('Backup ripristinato');
     }catch(x){msg('File non valido')}
   };
@@ -524,8 +593,7 @@ if(!Array.isArray(db.imp)){
   db.imp=SEED.map(function(a){return {k:a[0],id:a[0],ind:a[1],cap:a[2],citta:a[3],prov:a[4],tipo:a[5],matr:a[6],porte:a[7],man:a[8],port:a[9],pers:a[10],ferm:a[11],nporte:a[12],ente:a[13],marca:a[14],mat:a[15],mod:a[16],note:a[17],ol:'',oc:'',on:'',sl:'',st:[]}});
   save();
 }
-var curP=null;
-var FLD=[['id','Codice impianto (Cod. Imp.)'],['ind','Indirizzo'],['cap','CAP'],['citta','Città'],['prov','Provincia'],['matr','Matricola'],['tipo','Tipo impianto'],['marca','Marca'],['mod','Modello'],['porte','Tipo porte'],['man','Tipo manovra'],['port','Portata (kg)'],['pers','N. persone'],['ferm','N. fermate'],['nporte','N. porte'],['ente','Ente verificatore'],['mat','Materiale cabina']];
+var curP=null,unl=false;
 function pK(k){for(var i=0;i<db.imp.length;i++)if(db.imp[i].k===k)return db.imp[i];return null}
 function pById(v){v=String(v||'').trim();if(!v)return null;for(var i=0;i<db.imp.length;i++)if(db.imp[i].id===v)return db.imp[i];return null}
 function pByInd(v){v=String(v||'').trim().toLowerCase();if(!v)return null;for(var i=0;i<db.imp.length;i++)if((db.imp[i].ind||'').trim().toLowerCase()===v)return db.imp[i];return null}
@@ -539,13 +607,13 @@ function addD(s,n){var d=pd(s);d.setDate(d.getDate()+n);return iso(d)}
 function addM(s,n){var d=pd(s),g=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);var l=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(g,l));return iso(d)}
 function diffD(s){return Math.round((pd(s)-pd(iso(new Date())))/86400000)}
 function nextOrd(p){var c=Math.round(num(p.oc));return (c>0&&p.ol)?addD(p.ol,c):(p.on||'')}
-function nextSem(p){return p.sl?addM(p.sl,6):''}
+function nextSem(p){return p.sl?addM(p.sl,db.cfg.sem):''}
 function stt(nx){
   if(!nx)return {c:'n',t:'da pianificare',v:99999,d:''};
   var d=diffD(nx);
   if(d<0)return {c:'r',t:'scaduta da '+(-d)+' gg',v:d,d:nx};
   if(d===0)return {c:'a',t:'oggi',v:0,d:nx};
-  if(d<=30)return {c:'a',t:'tra '+d+' gg',v:d,d:nx};
+  if(d<=db.cfg.warn)return {c:'a',t:'tra '+d+' gg',v:d,d:nx};
   return {c:'g',t:it(nx),v:d,d:nx};
 }
 function mapsUrl(p){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.ind||'')+', '+(p.cap||'')+' '+(p.citta||'Roma'))}
@@ -569,12 +637,12 @@ function mkHtml(r,i){
 function badge(l,s){return '<span class="bd '+s.c+'">'+l+': '+s.t+'</span>'}
 function irender(){
   var L=db.imp,q=document.getElementById('iq').value.trim().toLowerCase(),f=document.getElementById('iflt').value,sc=0,ex=0;
-  L.forEach(function(p){var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v);if(m<0)sc++;else if(m<=30)ex++});
+  L.forEach(function(p){var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v);if(m<0)sc++;else if(m<=db.cfg.warn)ex++});
   document.getElementById('isum').innerHTML='<span class="chip">'+L.length+' impianti</span><span class="chip'+(sc?' r':'')+'">'+sc+' scadute</span><span class="chip'+(ex?' a':'')+'">'+ex+' in scadenza</span>';
   var R=L.filter(function(p){
     var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v);
     if(q&&((p.id+' '+p.ind+' '+p.matr+' '+p.cap).toLowerCase().indexOf(q)<0))return false;
-    if(f==='sc')return m<0; if(f==='ex')return m<=30; if(f==='npo')return a.c==='n'; if(f==='nps')return b.c==='n';
+    if(f==='sc')return m<0; if(f==='ex')return m<=db.cfg.warn; if(f==='npo')return a.c==='n'; if(f==='nps')return b.c==='n';
     return true;
   });
   R.sort(function(x,y){
@@ -585,15 +653,31 @@ function irender(){
   R.forEach(function(p){h+='<button class="pc" data-pid="'+esc(p.k)+'"><span class="pa">'+esc(p.ind||'(senza indirizzo)')+'</span><span class="pm">'+esc(p.id)+(p.matr?' · matr. '+esc(p.matr):'')+'</span><span>'+badge('Ord.',stt(nextOrd(p)))+badge('Sem.',stt(nextSem(p)))+'</span></button>'});
   document.getElementById('ilist').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessun impianto trovato.</p>';
 }
-function openP(k){
-  curP=k;document.getElementById('imp-list').hidden=true;document.getElementById('imp-sch').hidden=false;pscheda();window.scrollTo(0,0);
+function openP(k,u){
+  curP=k;unl=!!u;document.getElementById('imp-list').hidden=true;document.getElementById('imp-sch').hidden=false;pscheda();window.scrollTo(0,0);
 }
-function closeP(){curP=null;document.getElementById('imp-sch').hidden=true;document.getElementById('imp-list').hidden=false;dlrender();irender();window.scrollTo(0,0)}
+function closeP(){curP=null;unl=false;document.getElementById('imp-sch').hidden=true;document.getElementById('imp-list').hidden=false;dlrender();irender();window.scrollTo(0,0)}
+function fieldHtml(F,p){
+  var v=p[F.key]==null?'':String(p[F.key]),k=esc(F.key),inp,lk=!!F.lock&&v!==''&&!unl,ro=lk?' readonly':'',ds=lk?' disabled':'';
+  var span=(F.key==='id'||F.key==='ind'||F.type==='long')?' style="grid-column:1/-1"':'';
+  if(F.type==='choice'){var o=F.opts.slice();if(v&&o.indexOf(v)<0)o.push(v);inp='<select data-f="'+k+'"'+ds+'><option value="">—</option>'+o.map(function(x){return '<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'}
+  else if(F.type==='long')inp='<textarea data-f="'+k+'" rows="4"'+ro+'>'+esc(v)+'</textarea>';
+  else if(F.type==='date')inp='<input type="date" data-f="'+k+'" value="'+esc(v)+'"'+ds+'>';
+  else if(F.type==='num')inp='<input data-f="'+k+'" inputmode="decimal" value="'+esc(v)+'"'+ro+'>';
+  else inp='<input data-f="'+k+'" value="'+esc(v)+'"'+ro+'>';
+  return '<label class="f'+(lk?' lk':'')+'"'+span+'>'+(lk?'🔒 ':'')+esc(F.label)+inp+'</label>';
+}
+function lockBar(p){
+  var any=db.cfg.fields.some(function(F){return F.lock&&p[F.key]!=null&&String(p[F.key])!==''});
+  if(!any)return '';
+  return unl?'<div class="help" style="margin-top:8px">🔓 Campi sbloccati: si bloccano di nuovo quando esci dalla scheda. <button data-act="rel" style="min-height:36px;margin-left:6px">Blocca ora</button></div>':'<button data-act="unl" style="width:100%;margin-top:10px">🔒 Sblocca i campi protetti per modificarli</button>';
+}
 function pscheda(){
   var p=pK(curP);if(!p){closeP();return}
   var a=stt(nextOrd(p)),b=stt(nextSem(p)),auto=num(p.oc)>0&&p.ol,h='';
   h+='<button id="ib" class="tg" data-act="back">‹ Tutti gli impianti</button>';
   h+='<div class="card"><h3 id="ptit">'+esc(p.ind||'Nuovo impianto')+'</h3><div class="help">Codice '+esc(p.id||'—')+(p.matr?' · matricola '+esc(p.matr):'')+'</div><a id="pmap" class="bl" href="'+esc(mapsUrl(p))+'" target="_blank" rel="noopener">Apri in Google Maps</a></div>';
+  h+=lockBar(p);
   h+='<div class="card"><h3>Manutenzione ordinaria</h3>'+
      '<div class="g2"><label class="f">Ultima fatta<input type="date" data-f="ol" value="'+esc(p.ol)+'"></label>'+
      '<label class="f">Cadenza (giorni)<input inputmode="numeric" data-f="oc" placeholder="facoltativa" value="'+esc(p.oc)+'"></label></div>'+
@@ -601,7 +685,7 @@ function pscheda(){
      '<div class="stt '+a.c+'">'+(a.d?('Prossima: '+it(a.d)+(a.c==='g'?'':' · '+a.t)):'Prossima: da pianificare')+(auto?' (calcolata dalla cadenza)':'')+'</div></div>';
   h+='<div class="card"><h3>Manutenzione semestrale</h3>'+
      '<label class="f">Ultima fatta<input type="date" data-f="sl" value="'+esc(p.sl)+'"></label>'+
-     '<div class="stt '+b.c+'">'+(b.d?('Prossima: '+it(b.d)+(b.c==='g'?'':' · '+b.t)):'Prossima: da pianificare')+' (ogni 6 mesi)</div></div>';
+     '<div class="stt '+b.c+'">'+(b.d?('Prossima: '+it(b.d)+(b.c==='g'?'':' · '+b.t)):'Prossima: da pianificare')+' (ogni '+db.cfg.sem+' mesi)</div></div>';
   h+='<div class="card"><h3>Segna intervento fatto</h3><label class="f">Data intervento<input type="date" id="fd" value="'+iso(new Date())+'"></label>'+
      '<div class="g2"><button class="pri" data-act="ford">Ordinaria fatta</button><button class="pri" data-act="fsem">Semestrale fatta</button></div></div>';
   var sh='';
@@ -610,9 +694,8 @@ function pscheda(){
   });
   h+='<div class="card"><h3>Storico interventi</h3><div class="stl">'+(sh||'<div style="color:var(--mute)">Nessun intervento registrato.</div>')+'</div></div>';
   h+='<div class="card"><h3>Dati dell’impianto</h3><div class="g2" style="margin:0">';
-  FLD.forEach(function(F){h+='<label class="f"'+(F[0]==='ind'||F[0]==='id'?' style="grid-column:1/-1"':'')+'>'+F[1]+'<input data-f="'+F[0]+'" value="'+esc(p[F[0]])+'"></label>'});
+  db.cfg.fields.forEach(function(F){h+=fieldHtml(F,p)});
   h+='</div></div>';
-  h+='<div class="card"><h3>Note</h3><textarea data-f="note" rows="5" aria-label="Note">'+esc(p.note)+'</textarea></div>';
   h+='<button data-act="del" style="width:100%;margin-top:10px;color:var(--warn)">Elimina impianto</button>';
   document.getElementById('imp-sch').innerHTML=h;
 }
@@ -621,7 +704,7 @@ document.getElementById('iq').oninput=irender;
 document.getElementById('iflt').onchange=irender;
 document.getElementById('inew').onclick=function(){
   var p={k:'n'+Date.now(),id:'',ind:'',cap:'',citta:'',prov:'',tipo:'',matr:'',porte:'',man:'',port:'',pers:'',ferm:'',nporte:'',ente:'',marca:'',mat:'',mod:'',note:'',ol:'',oc:'',on:'',sl:'',st:[]};
-  db.imp.push(p);save();openP(p.k);
+  db.imp.push(p);save();openP(p.k,true);
 };
 var SCH=document.getElementById('imp-sch');
 SCH.addEventListener('input',function(e){
@@ -634,6 +717,8 @@ SCH.addEventListener('change',function(e){var f=e.target.getAttribute('data-f');
 SCH.addEventListener('click',function(e){
   var t=e.target.closest('[data-act]');if(!t)return;var act=t.getAttribute('data-act'),p=pK(curP);
   if(act==='back'){closeP();return}
+  if(act==='unl'){if(confirm('Sbloccare i campi protetti (indirizzo, codice…) per modificarli?')){unl=true;pscheda()}return}
+  if(act==='rel'){unl=false;pscheda();return}
   if(!p)return;
   if(act==='ford'||act==='fsem'){
     var d=document.getElementById('fd').value||iso(new Date());
@@ -651,7 +736,400 @@ SCH.addEventListener('click',function(e){
   }
 });
 dlrender();
+
+/* ---------- IMPOSTAZIONI ---------- */
+var DEFF=[{"key":"id","label":"Codice impianto (Cod. Imp.)","type":"text","opts":[]},{"key":"ind","label":"Indirizzo","type":"text","opts":[]},{"key":"cap","label":"CAP","type":"text","opts":[]},{"key":"citta","label":"Città","type":"text","opts":[]},{"key":"prov","label":"Provincia","type":"text","opts":[]},{"key":"matr","label":"Matricola","type":"text","opts":[]},{"key":"tipo","label":"Tipo impianto","type":"choice","opts":["Elettrico","MRL"]},{"key":"marca","label":"Marca","type":"choice","opts":["Ceam","Safov","Sabiem","Otis"]},{"key":"mod","label":"Modello","type":"text","opts":[]},{"key":"porte","label":"Tipo porte","type":"choice","opts":["Manuali a battente","Automatiche centrali","Automatiche telescopiche","Manuali scorrevoli"]},{"key":"man","label":"Tipo manovra","type":"choice","opts":["Manuale","Automatica semplice"]},{"key":"port","label":"Portata (kg)","type":"num","opts":[]},{"key":"pers","label":"N. persone","type":"num","opts":[]},{"key":"ferm","label":"N. fermate","type":"num","opts":[]},{"key":"nporte","label":"N. porte","type":"num","opts":[]},{"key":"ente","label":"Ente verificatore","type":"choice","opts":["Elti","IMQ","SCES"]},{"key":"mat","label":"Materiale cabina","type":"choice","opts":["Legno","Legno e alluminio"]},{"key":"note","label":"Note","type":"long","opts":[]}];
+var TYPES=[['text','Testo'],['num','Numero'],['choice','Scelta (menu)'],['date','Data'],['long','Testo lungo']];
+var FONTS={serif:'Georgia,"Times New Roman",serif',sans:'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif',leg:'Verdana,Tahoma,"DejaVu Sans",sans-serif',mono:'ui-monospace,"Courier New",monospace'};
+var SWS=[['','#1f4e8c','Blu'],['#2e7d4f','#2e7d4f','Verde'],['#00796b','#00796b','Verde acqua'],['#b3261e','#b3261e','Rosso'],['#d9730d','#d9730d','Arancione'],['#6a4bb5','#6a4bb5','Viola'],['#4a5568','#4a5568','Grafite']];
+function normCfg(){
+  var c=db.cfg||{};
+  if(!Array.isArray(c.fields)||!c.fields.length)c.fields=JSON.parse(JSON.stringify(DEFF));
+  ['id','ind'].forEach(function(k,n){if(!c.fields.some(function(F){return F.key===k}))c.fields.splice(n,0,JSON.parse(JSON.stringify(DEFF.filter(function(F){return F.key===k})[0])))});
+  c.fields.forEach(function(F){if(!Array.isArray(F.opts))F.opts=[];if(F.lock===undefined)F.lock=['id','ind','cap','citta','prov','matr'].indexOf(F.key)>=0});
+  c.warn=Math.max(0,Math.round(num(c.warn===undefined||c.warn===''?30:c.warn)));
+  c.sem=Math.max(1,Math.round(num(c.sem===undefined||c.sem===''?6:c.sem)));
+  c.app=Object.assign({acc:'',theme:'auto',font:'serif',size:16},c.app||{});
+  db.cfg=c;
+}
+function isDark(){var t=db.cfg.app.theme;return t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function lum(h){var n=parseInt(h.slice(1),16);return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255)}
+function mixW(h,w){var n=parseInt(h.slice(1),16);function m(c){return Math.round(c+(255-c)*w)}return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function applyApp(){
+  var a=db.cfg.app,R=document.documentElement,st=R.style;
+  if(a.theme==='light'||a.theme==='dark')R.setAttribute('data-theme',a.theme);else R.removeAttribute('data-theme');
+  if(/^#[0-9a-f]{6}$/i.test(a.acc||'')){var c=a.acc;if(isDark()&&lum(c)<120)c=mixW(c,.45);st.setProperty('--acc',c);st.setProperty('--accfg',lum(c)>150?'#10151c':'#ffffff')}
+  else{st.removeProperty('--acc');st.removeProperty('--accfg')}
+  st.setProperty('--ff',FONTS[a.font]||FONTS.serif);
+  st.fontSize=(a.size||16)+'px';
+  var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',a.acc||'#1f4e8c');
+}
+function swrender(){
+  var h='';SWS.forEach(function(s){h+='<button class="sw'+(db.cfg.app.acc===s[0]?' on':'')+'" data-c="'+s[0]+'" style="background:'+s[1]+'" aria-label="'+s[2]+'"></button>'});
+  document.getElementById('sws').innerHTML=h;
+  var cc=document.getElementById('cc');cc.value=/^#[0-9a-f]{6}$/i.test(db.cfg.app.acc||'')?db.cfg.app.acc:'#1f4e8c';
+}
+function syncSet(){
+  var a=db.cfg.app;
+  document.getElementById('th').value=a.theme;document.getElementById('ff').value=a.font;
+  document.getElementById('fs').value=a.size;document.getElementById('fsv').textContent=a.size+' px';
+  document.getElementById('cw').value=db.cfg.warn;document.getElementById('cs').value=db.cfg.sem;
+  swrender();
+}
+function fedit(){
+  var h='';
+  db.cfg.fields.forEach(function(F,i){
+    var fx=(F.key==='id'||F.key==='ind');
+    h+='<div class="fe" data-fi="'+i+'"><div class="g2" style="margin:0"><label class="f">Nome<input data-fl value="'+esc(F.label)+'"></label>'+
+    '<label class="f">Tipo<select data-ft'+(fx?' disabled':'')+'>'+TYPES.map(function(T){return '<option value="'+T[0]+'"'+(F.type===T[0]?' selected':'')+'>'+T[1]+'</option>'}).join('')+'</select></label></div>'+
+    (F.type==='choice'?'<label class="f">Scelte del menu (una per riga)<textarea data-fo rows="4">'+esc(F.opts.join('\n'))+'</textarea></label>':'')+
+    '<label class="chk k"><input type="checkbox" data-flk'+(F.lock?' checked':'')+'> 🔒 Blocca: si modifica solo dopo lo sblocco</label><div class="fb"><button data-fm="-1" aria-label="Sposta su">↑</button><button data-fm="1" aria-label="Sposta giù">↓</button>'+(fx?'<span class="help" style="margin-left:auto">Campo fisso</span>':'<button class="dng" data-fd>Rimuovi</button>')+'</div></div>';
+  });
+  document.getElementById('fed').innerHTML=h;
+}
+var FED=document.getElementById('fed');
+FED.addEventListener('input',function(e){
+  var t=e.target,row=t.closest('.fe');if(!row)return;var F=db.cfg.fields[+row.getAttribute('data-fi')];if(!F)return;
+  if(t.hasAttribute('data-fl'))F.label=t.value;
+  if(t.hasAttribute('data-fo'))F.opts=t.value.split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  save();
+});
+FED.addEventListener('change',function(e){
+  var t=e.target,row=t.closest('.fe');if(!row)return;if(t.hasAttribute('data-flk')){db.cfg.fields[+row.getAttribute('data-fi')].lock=t.checked;save();return}if(!t.hasAttribute('data-ft'))return;
+  var F=db.cfg.fields[+row.getAttribute('data-fi')];F.type=t.value;if(F.type==='choice'&&!F.opts.length){
+    var set={};db.imp.forEach(function(p){var v=String(p[F.key]||'').trim();if(v)set[v]=(set[v]||0)+1});
+    F.opts=Object.keys(set).sort(function(a,b){return set[b]-set[a]}).slice(0,30);
+  }
+  save();fedit();
+});
+FED.addEventListener('click',function(e){
+  var row=e.target.closest('.fe');if(!row)return;var i=+row.getAttribute('data-fi'),L=db.cfg.fields;
+  var m=e.target.getAttribute('data-fm');
+  if(m!==null){var j=i+ +m;if(j>=0&&j<L.length){var x=L[i];L[i]=L[j];L[j]=x;save();fedit()}return}
+  if(e.target.hasAttribute('data-fd')){
+    if(confirm('Rimuovere il campo «'+L[i].label+'»? I valori già inseriti restano salvati ma non saranno più visibili nelle schede.')){L.splice(i,1);save();fedit()}
+  }
+});
+document.getElementById('fadd').onclick=function(){
+  db.cfg.fields.push({key:'x'+Date.now().toString(36),label:'Nuovo campo',type:'text',opts:[]});save();fedit();
+  var q=document.querySelectorAll('#fed .fe'),l=q[q.length-1];if(l){l.scrollIntoView({block:'center'});l.querySelector('[data-fl]').select()}
+};
+document.getElementById('sws').addEventListener('click',function(e){var c=e.target.getAttribute('data-c');if(c===null)return;db.cfg.app.acc=c;save();applyApp();swrender()});
+document.getElementById('cc').oninput=function(e){db.cfg.app.acc=e.target.value;save();applyApp();swrender()};
+document.getElementById('th').onchange=function(e){db.cfg.app.theme=e.target.value;save();applyApp()};
+document.getElementById('ff').onchange=function(e){db.cfg.app.font=e.target.value;save();applyApp()};
+document.getElementById('fs').oninput=function(e){db.cfg.app.size=+e.target.value;document.getElementById('fsv').textContent=e.target.value+' px';save();applyApp()};
+document.getElementById('cw').onchange=function(e){db.cfg.warn=Math.max(0,Math.round(num(e.target.value)));e.target.value=db.cfg.warn;save()};
+document.getElementById('cs').onchange=function(e){db.cfg.sem=Math.max(1,Math.round(num(e.target.value)));e.target.value=db.cfg.sem;save()};
+document.getElementById('rcfg').onclick=function(){
+  if(confirm('Ripristinare aspetto, campi delle schede e manutenzioni ai valori predefiniti? I dati (rapporti e impianti) non vengono toccati.')){db.cfg=null;normCfg();save();applyApp();syncSet();fedit();msg('Impostazioni ripristinate')}
+};
+document.getElementById('xdate').onchange=function(e){if(e.target.value)load(e.target.value)};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyApp)}catch(e){}
+normCfg();applyApp();syncSet();fedit();
+
+/* ---------- ESPORTAZIONE PDF / EXCEL ---------- */
+var HW={' ':278,'!':278,'"':355,'#':556,'$':556,'%':889,'&':667,"'":191,'(':333,')':333,'*':389,'+':584,',':278,'-':333,'.':278,'/':278,':':278,';':278,'<':584,'=':584,'>':584,'?':556,'@':1015,'[':278,'\\':278,']':278,'^':469,'_':556,'`':333,'{':334,'|':260,'}':334,'~':584};
+var HU='667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611'.split(' ');
+var HL='556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500'.split(' ');
+function cw(ch){
+  if(HW[ch]!==undefined)return HW[ch];
+  var c=ch.charCodeAt(0);
+  if(c>=48&&c<=57)return 556;
+  if(c>=65&&c<=90)return +HU[c-65];
+  if(c>=97&&c<=122)return +HL[c-97];
+  var b=ch.normalize('NFD').charAt(0);
+  if(b!==ch&&b.charCodeAt(0)<128)return cw(b);
+  if(ch==='’'||ch==='‘')return 222;
+  if(ch==='·')return 278;
+  return 556;
+}
+function tw(t,sz,bd){var w=0;for(var i=0;i<t.length;i++)w+=cw(t[i]);return w*sz/1000*(bd?1.06:1)}
+var WA={'€':'\x80','‚':'\x82','„':'\x84','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97'};
+function wa(t){var o='';for(var i=0;i<t.length;i++){var ch=t[i],c=t.charCodeAt(i);o+=WA[ch]||(c<256?ch:'?')}return o}
+function pe(t){return wa(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
+function wrapPdf(t,w,sz,bd){
+  var out=[];
+  String(t).split('\n').forEach(function(par){
+    var line='';
+    par.split(' ').forEach(function(wd){
+      while(tw(wd,sz,bd)>w&&wd.length>1){
+        var k=wd.length;while(k>1&&tw(wd.slice(0,k),sz,bd)>w)k--;
+        if(line){out.push(line);line=''}
+        out.push(wd.slice(0,k));wd=wd.slice(k);
+      }
+      var test=line?line+' '+wd:wd;
+      if(line&&tw(test,sz,bd)>w){out.push(line);line=wd}else line=test;
+    });
+    out.push(line);
+  });
+  return out;
+}
+/* celle: stringa | {n,k,f} numero | {d} data */
+function H(m){return {n:+(m/60).toFixed(2),k:'h',f:fmt(m)}}
+function E(x){return {n:+x.toFixed(2),k:'e',f:money(x)}}
+function D(d){return {d:d}}
+function N(v){return {n:v,k:'n',f:String(v)}}
+function RC(r){return Array.isArray(r)?r:r.c}
+function RB(r){return !Array.isArray(r)&&!!r.b}
+function cellText(c){if(c==null)return '';if(typeof c==='string')return c.replace(/[\u00a0\u202f]/g,' ');if(c.d)return it(c.d);return String(c.f!==undefined?c.f:c.n).replace(/[\u00a0\u202f]/g,' ')}
+
+function pdfBuild(secs,info){
+  var land=secs.some(function(s){return s.head.length>7});
+  var PW=land?842:595,PH=land?595:842,M=32,AW=PW-2*M,pages=[],cur=null,y=0;
+  function np(){cur=['0.4 w 0.55 G'];pages.push(cur);y=PH-M}
+  function T(x,yy,txt,sz,bd){cur.push('BT /'+(bd?'F2':'F1')+' '+sz+' Tf '+x.toFixed(2)+' '+yy.toFixed(2)+' Td ('+pe(txt)+') Tj ET')}
+  function RR(x,yy,w,h,fill){cur.push(fill?('q '+fill+' rg '+x.toFixed(2)+' '+yy.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re f Q'):(x.toFixed(2)+' '+yy.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re S'))}
+  np();
+  T(M,y-12,'Rapporto giornaliero',15,1);y-=28;
+  T(M,y-8,info,9,0);y-=26;
+  secs.forEach(function(S){
+    var n=S.head.length,sz=n>12?6:n>8?7:8.5,lh=sz*1.25,pad=3,W;
+    var nat=S.head.map(function(h,j){
+      var m=tw(h,sz,1);
+      S.rows.forEach(function(r){m=Math.max(m,Math.min(tw(cellText(RC(r)[j]).split('\n')[0],sz,RB(r)),AW*0.45))});
+      return m+2*pad;
+    });
+    var sum=nat.reduce(function(a,b){return a+b},0);
+    W=nat.map(function(x){return Math.max(26,x*AW/sum)});
+    var sw=W.reduce(function(a,b){return a+b},0);W=W.map(function(x){return x*AW/sw});
+    var minw=S.head.map(function(h){return Math.max(26,Math.max.apply(null,h.split(' ').map(function(w){return tw(w,sz,1)}))+2*pad+1)});
+    W=W.map(function(x,j){return Math.max(x,minw[j])});
+    var ex=W.reduce(function(a,b){return a+b},0)-AW;
+    if(ex>0){
+      var room=0;W.forEach(function(x,j){room+=x-minw[j]});
+      if(room>=ex)W=W.map(function(x,j){return x-ex*(x-minw[j])/room});
+      else{var tt=W.reduce(function(a,b){return a+b},0);W=W.map(function(x){return x*AW/tt})}
+    }
+    if(y<M+110)np();
+    T(M,y-11,S.title,12,1);y-=16;
+    if(S.sub){T(M,y-8,S.sub,8.5,0);y-=13}
+    y-=4;
+    function drawHead(){
+      var L=S.head.map(function(h,j){return wrapPdf(h,W[j]-2*pad,sz,true)}),
+          hh=Math.max.apply(null,L.map(function(l){return l.length}))*lh+2*pad,x=M;
+      if(y-hh<M+16){np()}
+      S.head.forEach(function(h,j){
+        RR(x,y-hh,W[j],hh,'0.86 0.9 0.95');RR(x,y-hh,W[j],hh);
+        L[j].forEach(function(ln,k){T(x+pad,y-pad-sz-k*lh+sz*0.15,ln,sz,true)});
+        x+=W[j];
+      });
+      y-=hh;
+    }
+    drawHead();
+    S.rows.forEach(function(r){
+      var cs=RC(r),bd=RB(r),
+          L=cs.map(function(c,j){return wrapPdf(cellText(c),W[j]-2*pad,sz,bd)}),
+          h=Math.max.apply(null,L.map(function(l){return l.length}))*lh+2*pad,x=M;
+      if(y-h<M+16){np();drawHead()}
+      cs.forEach(function(c,j){
+        RR(x,y-h,W[j],h);
+        var right=c!=null&&typeof c==='object'&&c.n!==undefined;
+        L[j].forEach(function(ln,k){T(right?x+W[j]-pad-tw(ln,sz,bd):x+pad,y-pad-sz-k*lh+sz*0.15,ln,sz,bd)});
+        x+=W[j];
+      });
+      y-=h;
+    });
+    if(!S.rows.length){T(M,y-12,'Nessun dato con i criteri scelti.',9,0);y-=22}
+    y-=20;
+  });
+  var N_=pages.length;
+  pages.forEach(function(p,i){cur=p;var t='Pagina '+(i+1)+' di '+N_;T(PW-M-tw(t,8),18,t,8,0)});
+  var objs=[];
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  var kids=[];for(var i=0;i<N_;i++)kids.push((5+2*i)+' 0 R');
+  objs[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N_+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach(function(p,i){
+    var s=p.join('\n');
+    objs[5+2*i]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+2*i)+' 0 R >>';
+    objs[6+2*i]='<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream';
+  });
+  var out='%PDF-1.4\n',offs=[];
+  for(var k=1;k<objs.length;k++){offs[k]=out.length;out+=k+' 0 obj\n'+objs[k]+'\nendobj\n'}
+  var xr=out.length;
+  out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for(k=1;k<objs.length;k++)out+=('0000000000'+offs[k]).slice(-10)+' 00000 n \n';
+  out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  var u=new Uint8Array(out.length);for(k=0;k<out.length;k++)u[k]=out.charCodeAt(k)&255;
+  return new Blob([u],{type:'application/pdf'});
+}
+
+/* XLSX minimale (zip senza compressione) */
+function crc32(u){
+  var t=crc32.t;
+  if(!t){t=crc32.t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}
+  var c2=0xFFFFFFFF;for(var i=0;i<u.length;i++)c2=t[(c2^u[i])&255]^(c2>>>8);
+  return (c2^0xFFFFFFFF)>>>0;
+}
+function zipStore(files,mime){
+  var enc=new TextEncoder(),parts=[],cd=[],off=0;
+  files.forEach(function(f){
+    var nm=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);
+    var lh=new Uint8Array(30+nm.length),v=new DataView(lh.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(12,0x21,true);
+    v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nm.length,true);lh.set(nm,30);
+    parts.push(lh,d);
+    var ch=new Uint8Array(46+nm.length),w=new DataView(ch.buffer);
+    w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x0800,true);w.setUint16(14,0x21,true);
+    w.setUint32(16,crc,true);w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nm.length,true);w.setUint32(42,off,true);ch.set(nm,46);
+    cd.push(ch);off+=lh.length+d.length;
+  });
+  var cs=0;cd.forEach(function(c){cs+=c.length});
+  var e=new Uint8Array(22),x=new DataView(e.buffer);
+  x.setUint32(0,0x06054b50,true);x.setUint16(8,files.length,true);x.setUint16(10,files.length,true);x.setUint32(12,cs,true);x.setUint32(16,off,true);
+  return new Blob(parts.concat(cd,[e]),{type:mime});
+}
+function xe(t){return String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function serial(d){var x=d.split('-');return Math.round((Date.UTC(+x[0],+x[1]-1,+x[2])-Date.UTC(1899,11,30))/86400000)}
+function cellX(c,ref,b){
+  if(c==null||c==='')return '';
+  if(typeof c==='string')return '<c r="'+ref+'" t="inlineStr"'+(b?' s="5"':'')+'><is><t xml:space="preserve">'+xe(c)+'</t></is></c>';
+  if(c.d)return '<c r="'+ref+'" s="2"><v>'+serial(c.d)+'</v></c>';
+  var st=c.k==='h'?(b?6:3):c.k==='e'?(b?7:4):(b?5:0);
+  return '<c r="'+ref+'"'+(st?' s="'+st+'"':'')+'><v>'+c.n+'</v></c>';
+}
+function xlsxBuild(secs){
+  var files=[],names=[],NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',HD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  secs.forEach(function(S,i){
+    var nm=S.sheet.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31);names.push(nm);
+    var rx='<row r="1">'+S.head.map(function(h,j){return '<c r="'+colL(j)+'1" s="1" t="inlineStr"><is><t xml:space="preserve">'+xe(h)+'</t></is></c>'}).join('')+'</row>';
+    var wd=S.head.map(function(h){return h.length});
+    S.rows.forEach(function(r,ri){
+      var cs=RC(r),b=RB(r);
+      rx+='<row r="'+(ri+2)+'">'+cs.map(function(c,j){wd[j]=Math.max(wd[j],Math.min(cellText(c).length,60));return cellX(c,colL(j)+(ri+2),b)}).join('')+'</row>';
+    });
+    var cols='<cols>'+wd.map(function(w,j){return '<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+Math.min(60,Math.max(9,Math.round(w*1.15+2)))+'" customWidth="1"/>'}).join('')+'</cols>';
+    var af=(!S.hasTotal&&S.rows.length)?'<autoFilter ref="A1:'+colL(S.head.length-1)+(S.rows.length+1)+'"/>':'';
+    files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:HD+'<worksheet '+NS+'><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+cols+'<sheetData>'+rx+'</sheetData>'+af+'</worksheet>'});
+  });
+  var n=secs.length,ct=HD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
+  for(var i=1;i<=n;i++)ct+='<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+  ct+='</Types>';
+  var wb=HD+'<workbook '+NS+' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map(function(nm,i){return '<sheet name="'+xe(nm)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>';
+  var rl=HD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  for(i=1;i<=n;i++)rl+='<Relationship Id="rId'+i+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+i+'.xml"/>';
+  rl+='<Relationship Id="rId'+(n+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var sty=HD+'<styleSheet '+NS+'><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="2" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/><xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var all=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:HD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},{name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:rl},{name:'xl/styles.xml',data:sty}].concat(files);
+  return zipStore(all,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+/* Dati da esportare */
+function xrange(){
+  var p=document.getElementById('xp').value;
+  if(p==='day'){var d=document.getElementById('xd1').value||cur;return [d,d,'Giorno '+it(d)]}
+  if(p==='month')return [mcur+'-01',mcur+'-31','Mese: '+MN[+mcur.slice(5,7)-1]+' '+mcur.slice(0,4)];
+  if(p==='range'){var a=document.getElementById('xf').value||cur,b=document.getElementById('xt').value||cur;if(a>b){var t=a;a=b;b=t}return [a,b,'Dal '+it(a)+' al '+it(b)]}
+  return ['0000-00-00','9999-99-99','Tutto il periodo'];
+}
+function xdays(R){return Object.keys(db.days).filter(function(k){return k>=R[0]&&k<=R[1]&&db.days[k].length}).sort()}
+function dkind(i){return i.txt.indexOf('Festivo')===0?i.txt.split(':')[0]:(i.full?i.wd:'Feriale')}
+function secRap(R){
+  var rows=[];
+  xdays(R).forEach(function(k){var i=dayInfo(k);db.days[k].forEach(function(r){var s=split(r,i);rows.push([D(k),i.wd,r.a||'',r.b||'',r.act||'',r.ind||'',r.cod||'',r.bdl||'',H(s.o),H(s.s)])})});
+  return {sheet:'Rapporti',title:'Rapporti giornalieri',sub:R[2],head:['Data','Giorno','Dalle','Alle','Attività','Indirizzo','Cod. Imp.','N° BDL','Ore ordinarie','Ore straord.'],rows:rows};
+}
+function secRie(R){
+  var rows=[],so=0,ss=0,sn=0;
+  xdays(R).forEach(function(k){var t=totals(k,db.days[k]);so+=t.o;ss+=t.s;sn+=db.days[k].length;rows.push([D(k),t.i.wd,dkind(t.i),N(db.days[k].length),H(t.o),H(t.s),H(t.t)])});
+  rows.push({b:true,c:['TOTALE','','',N(sn),H(so),H(ss),H(so+ss)]});
+  return {sheet:'Riepilogo ore',title:'Riepilogo ore per giorno',sub:R[2],head:['Data','Giorno','Tipo di giorno','Attività','Ore ordinarie','Ore straord.','Totale ore'],rows:rows,hasTotal:true};
+}
+function secGua(R){
+  var S=db.set,rows=[],a=0,b=0,c=0,eo=0,ew=0,ef=0,et=0;
+  xdays(R).forEach(function(k){
+    var t=totals(k,db.days[k]),p=pay(t.o,t.w,t.f),tra=(t.t>0)?num(S.tra):0;
+    a+=t.o;b+=t.w;c+=t.f;eo+=p.o;ew+=p.w;ef+=p.f;et+=tra;
+    rows.push([D(k),t.i.wd,H(t.o),H(t.w),H(t.f),E(p.o),E(p.w),E(p.f),E(tra),E(p.o+p.w+p.f+tra)]);
+  });
+  var tot=eo+ew+ef+et+num(S.alt);
+  rows.push({b:true,c:['TOTALE','',H(a),H(b),H(c),E(eo),E(ew),E(ef),E(et),E(eo+ew+ef+et)]});
+  if(num(S.alt))rows.push({b:true,c:['Altre voci mensili','','','','','','','','',E(num(S.alt))]});
+  rows.push({b:true,c:['TOTALE LORDO','','','','','','','','',E(tot)]});
+  if(num(S.tr)>0)rows.push({b:true,c:['Netto stimato ('+String(num(S.tr)).replace('.',',')+'% di trattenute)','','','','','','','','',E(tot*(1-num(S.tr)/100))]});
+  return {sheet:'Guadagno',title:'Guadagno (calcolo indicativo)',sub:R[2],head:['Data','Giorno','Ore ord.','Ore str. feriali','Ore sab/dom/festivi','€ ordinarie','€ str. feriali','€ sab/dom/festivi','€ trasferta','€ totale'],rows:rows,hasTotal:true};
+}
+function xcolsAll(){
+  return db.cfg.fields.map(function(F){return {key:F.key,label:F.label,type:F.type}}).concat([{key:'_ol',label:'Ultima ordinaria',type:'date'},{key:'_pn',label:'Prossima ordinaria',type:'date'},{key:'_sl',label:'Ultima semestrale',type:'date'},{key:'_sn',label:'Prossima semestrale',type:'date'},{key:'_st',label:'Stato scadenze',type:'text'}]);
+}
+function xsel(){var a=db.cfg.xcols;if(!Array.isArray(a))a=xcolsAll().filter(function(c){return c.type!=='long'}).map(function(c){return c.key});return a}
+function secImp(){
+  var f=document.getElementById('xif').value,sel=xsel(),cols=xcolsAll().filter(function(c){return sel.indexOf(c.key)>=0}),rows=[];
+  var L=db.imp.slice().sort(function(x,y){return (x.ind||'').localeCompare(y.ind||'','it',{numeric:true})});
+  L.forEach(function(p){
+    var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v);
+    if(f==='sc'&&!(m<0))return; if(f==='ex'&&!(m<=db.cfg.warn))return;
+    rows.push(cols.map(function(c){
+      if(c.key==='_ol')return p.ol?D(p.ol):'';
+      if(c.key==='_pn'){var n=nextOrd(p);return n?D(n):''}
+      if(c.key==='_sl')return p.sl?D(p.sl):'';
+      if(c.key==='_sn'){var n2=nextSem(p);return n2?D(n2):''}
+      if(c.key==='_st')return 'Ord.: '+a.t+' · Sem.: '+b.t;
+      var v=p[c.key]==null?'':String(p[c.key]).trim();
+      if(!v)return '';
+      if(c.type==='num'&&/^-?\d+([.,]\d+)?$/.test(v))return {n:parseFloat(v.replace(',','.')),k:'n',f:v};
+      if(c.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(v))return D(v);
+      return v;
+    }));
+  });
+  return {sheet:'Impianti',title:'Elenco impianti',sub:rows.length+' impianti'+(f==='sc'?' · solo con manutenzione scaduta':f==='ex'?' · scaduti o in scadenza':''),head:cols.map(function(c){return c.label}),rows:rows};
+}
+function secSto(R){
+  var rows=[];
+  db.imp.forEach(function(p){p.st.forEach(function(x){if(x.d>=R[0]&&x.d<=R[1])rows.push({d:x.d,r:[D(x.d),x.t==='ord'?'Ordinaria':'Semestrale',p.id||'',p.ind||'',x.n||'']})})});
+  rows.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
+  return {sheet:'Storico manutenzioni',title:'Storico manutenzioni',sub:R[2],head:['Data','Tipo','Codice impianto','Indirizzo','Note'],rows:rows.map(function(o){return o.r})};
+}
+function xBuild(){
+  var on={};Array.prototype.forEach.call(document.querySelectorAll('.xs'),function(c){if(c.checked)on[c.value]=1});
+  if(!Object.keys(on).length){msg('Seleziona almeno una voce da salvare');return null}
+  if(on.imp&&!xsel().length){msg('Scegli almeno una colonna degli impianti');return null}
+  var R=xrange(),s=[];
+  if(on.rap)s.push(secRap(R));if(on.rie)s.push(secRie(R));if(on.gua)s.push(secGua(R));if(on.imp)s.push(secImp());if(on.sto)s.push(secSto(R));
+  return s;
+}
+async function xRun(fmtx){
+  var secs=xBuild();if(!secs)return;
+  var blob,fname='esportazione-'+iso(new Date())+'.'+fmtx;
+  try{blob=fmtx==='xlsx'?xlsxBuild(secs):pdfBuild(secs,'Esportato il '+it(iso(new Date()))+(db.firma?' · Tecnico: '+db.firma:''))}
+  catch(e){msg('Errore nella creazione del file');return}
+  if(document.getElementById('xsh').checked){
+    try{
+      var f=new File([blob],fname,{type:blob.type});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname});return}
+      msg('Condivisione non disponibile: salvo il file');
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
+  report(await saveFile(fname,blob,blob.type),'File salvato in Download');
+}
+function xcrender(){
+  var sel=xsel(),h='';
+  xcolsAll().forEach(function(c){h+='<label class="chk k"><input type="checkbox" data-xc="'+esc(c.key)+'"'+(sel.indexOf(c.key)>=0?' checked':'')+'> '+esc(c.label)+'</label>'});
+  document.getElementById('xc').innerHTML=h;
+}
+function xvis(){
+  var p=document.getElementById('xp').value,imp=false;
+  Array.prototype.forEach.call(document.querySelectorAll('.xs'),function(c){if(c.value==='imp'&&c.checked)imp=true});
+  document.getElementById('xpm').hidden=p!=='month';document.getElementById('xpd').hidden=p!=='day';document.getElementById('xpr').hidden=p!=='range';
+  document.getElementById('xi').hidden=!imp;
+}
+function xsync(){
+  document.getElementById('xd1').value=cur;document.getElementById('xf').value=mcur+'-01';document.getElementById('xt').value=cur;xcrender();xvis();
+}
+document.getElementById('xp').onchange=xvis;
+Array.prototype.forEach.call(document.querySelectorAll('.xs'),function(c){c.onchange=xvis});
+document.getElementById('xc').addEventListener('change',function(e){
+  if(!e.target.hasAttribute('data-xc'))return;
+  var keys=[];Array.prototype.forEach.call(document.querySelectorAll('#xc [data-xc]'),function(c){if(c.checked)keys.push(c.getAttribute('data-xc'))});
+  db.cfg.xcols=keys;save();
+});
+document.getElementById('xxl').onclick=function(){xRun('xlsx')};
+document.getElementById('xpdf').onclick=function(){xRun('pdf')};
 load(iso(new Date()));
+xsync();
 </script>
 </body>
 </html>
