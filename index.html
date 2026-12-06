@@ -119,12 +119,25 @@ button,select{border-radius:var(--radb);border-width:var(--bw)}
 .tpg button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .tpf{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--paper)}
 input.tpi{cursor:pointer}
+
+.sbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);padding:6px 0;margin-bottom:6px;display:flex;gap:8px}
+.sbar button{min-height:44px}
+.sbar #ib{flex:1;text-align:left}
+.sgi{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-top:1px dashed var(--line);padding-top:6px}
+.sgi .chk{flex:1;align-items:flex-start}
+.sgi.done .st{text-decoration:line-through;color:var(--mute)}
+.sgi small{display:block;color:var(--mute);text-decoration:none}
+.sgi>button{border:0;color:var(--warn);min-width:44px;padding:0}
+.zrow{border:1px solid var(--line)}
+.zrow>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 10px;font-weight:bold}
+.zrow .fe{border:0;border-top:1px solid var(--line)}
 @media print{body{background:#fff;color:#000}.tabs,#tg,.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 
 [hidden]{display:none!important}
 .sum #pbox{display:block;padding:0}
 .pset>*,.sum>*{min-width:0}
-html,body{overflow-x:hidden}
+html{overflow-x:hidden}
+html,body{overscroll-behavior-y:none}
 .wrap{padding-bottom:96px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 .tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.72rem;color:var(--mute);padding:4px}
@@ -220,6 +233,7 @@ html,body{overflow-x:hidden}
           <option value="sc">Scaduti</option>
           <option value="in">In scadenza</option>
           <option value="ex">Scaduti e in scadenza</option>
+          <option value="sg">Con segnalazioni aperte</option>
           <option value="npo">Ordinaria da pianificare</option>
           <option value="nps">Semestrale da pianificare</option>
         </select>
@@ -228,11 +242,11 @@ html,body{overflow-x:hidden}
       <label class="chk k"><input type="checkbox" id="ign"> Ordina per distanza da me</label>
       <button id="inew" class="pri">+ Nuovo impianto</button>
     </div>
-    <details class="dsec" style="margin:0 0 10px"><summary>🧭 Giri da 10 impianti</summary><div class="dbody">
-      <div class="help">Crea gruppi di impianti vicini partendo dall’elenco mostrato qui sotto: usa prima i filtri e la zona (per esempio “Scaduti e in scadenza” in una zona). Le scale dello stesso indirizzo restano insieme e l’ordine delle tappe è il più comodo.</div>
-      <label class="f">Impianti per giro<input id="gn" inputmode="numeric"></label>
+    <details class="dsec" style="margin:0 0 10px"><summary>🧭 Percorsi di lavoro</summary><div class="dbody">
+      <div class="help">Crea gruppi di impianti vicini (un percorso per ogni giornata di lavoro) partendo dall’elenco mostrato qui sotto: usa prima i filtri e la zona, per esempio “Scaduti e in scadenza” in una zona. Le scale dello stesso indirizzo restano insieme e le tappe sono nell’ordine più comodo. Con “Azzera” puoi rifare una nuova ricerca.</div>
+      <label class="f">Impianti per percorso<input id="gn" inputmode="numeric"></label>
       <label class="chk k"><input type="checkbox" id="gme" checked> Parti dalla mia posizione</label>
-      <button id="ggo" class="pri">Crea i giri dall’elenco mostrato</button>
+      <div class="g2" style="margin:0"><button id="ggo" class="pri">Crea i percorsi</button><button id="gclr">Azzera</button></div>
       <div id="giri" style="display:grid;gap:10px"></div>
     </div></details>
     <details class="dsec" style="margin:0 0 10px"><summary>📅 Scadenze nel calendario</summary><div class="dbody">
@@ -241,6 +255,7 @@ html,body{overflow-x:hidden}
       <button id="calgo" class="pri">Crea il file per il calendario</button>
       <div class="help">Aprilo dalla cartella Download: il telefono ti propone di aggiungere gli eventi al calendario, con il promemoria.</div>
     </div></details>
+    <button id="zall" class="tg" hidden></button>
     <div id="ilist"></div>
   </div>
   <div id="imp-sch" hidden></div>
@@ -280,7 +295,7 @@ html,body{overflow-x:hidden}
   </div></details>
 
   <details class="dsec"><summary>🔔 Avvisi</summary><div class="dbody">
-    <label class="chk k"><input type="checkbox" id="av-b"> Mostra in alto l’avviso con le scadenze</label>
+    <label class="f">Avviso in alto con le scadenze<select id="av-b"><option value="always">Ogni volta che apro l’app</option><option value="daily">Una volta al giorno</option><option value="off">Mai</option></select></label>
     <label class="chk k"><input type="checkbox" id="av-n"> Notifica all’apertura dell’app (una volta al giorno)</label>
     <div class="help">Gli avvisi compaiono quando apri l’app. Per un promemoria anche ad app chiusa usa il calendario: il pulsante è nella scheda Impianti.</div>
   </div></details>
@@ -333,6 +348,7 @@ html,body{overflow-x:hidden}
     <label class="chk k"><input type="checkbox" class="xs" value="gua"> Guadagno</label>
     <label class="chk k"><input type="checkbox" class="xs" value="imp"> Impianti</label>
     <label class="chk k"><input type="checkbox" class="xs" value="sto"> Storico manutenzioni</label>
+    <label class="chk k"><input type="checkbox" class="xs" value="seg"> Segnalazioni degli impianti</label>
     <label class="f">Periodo (per rapporti, ore, guadagno e storico)
       <select id="xp"><option value="month">Mese scelto</option><option value="day">Un giorno</option><option value="range">Dal … al …</option><option value="all">Tutto</option></select></label>
     <div id="xpm" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="mpb" aria-label="Mese precedente">‹</button><b class="mnm"></b><button class="mnb" aria-label="Mese successivo">›</button></div>
@@ -373,6 +389,7 @@ html,body{overflow-x:hidden}
   </div>
   <div class="tpf"><button id="tpx">Annulla</button><button id="tpok" class="pri">OK</button></div>
 </div></div>
+<div class="ov" id="dlg" hidden><div class="ovb"><h2 id="dlgt" style="margin:0"></h2><div id="dlgm" style="white-space:pre-wrap"></div><div id="dlgb" style="display:grid;gap:8px"></div></div></div>
 <div class="ov" id="pinov" hidden><div class="ovb">
   <div id="pinA"><h2 style="margin:0">🔐 Inserisci il PIN</h2>
     <input id="pini" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" aria-label="PIN">
@@ -580,7 +597,7 @@ function showPageRaw(p){
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-p')===p)});
   if(p==='month'||p==='pay')mrender();
   if(p==='imp'){if(curP)pscheda();else irender()}
-  if(p==='more')xsync();
+  if(p==='more'){xsync();zrender()}
   window.scrollTo(0,0);
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){showPage(b.getAttribute('data-p'))}});
@@ -721,10 +738,12 @@ if(!Array.isArray(db.imp)){
   save();
 }
 var curP=null,unl=false,edt=false,edSnap=null,newP=false,myPos=null,lastR=[];
-var SCALA_RE=/^(.*?,\s*\d+\s*[A-Za-z]?(?:\/\w+)?)\s+((?:Sc|Scala|Pal|Palazzina|Fabbricato|Edificio|Corpo|Blocco|Lotto|Torre|Int)\b.*)$/i;
+var SCALA_RE=/^(.*?,\s*\d+\s*[A-Za-z]?(?:\/\w+)?)\s+((?:Sc|Scala|Pal|Palazzina|Palazzo|Fabbricato|Edificio|Edif|Ed|Corpo|Blocco|Lotto|Torre|Int|Interno|Uff|Uffici|Ufficio|Ing|Ingresso|Piano|Villino|Box|Garage|Negozio|Magazzino|Cond|Condominio|Settore|Comparto)\b.*)$/i;
 function splitInd(a){a=String(a||'').trim();var m=SCALA_RE.exec(a);return m?{b:m[1].trim(),s:m[2].trim()}:{b:a,s:''}}
 function fullInd(p){return (p.ind||'')+(p.scala?' '+p.scala:'')}
 if(!db.migS){db.imp.forEach(function(p){if(p.scala===undefined){var x=splitInd(p.ind);p.ind=x.b;p.scala=x.s}});db.migS=1;save()}
+if(!db.migS2){db.imp.forEach(function(p){if(!p.scala){var x=splitInd(p.ind);if(x.s){p.ind=x.b;p.scala=x.s}}});db.migS2=1;save()}
+if(!db.geoV2){Object.keys(db.geo).forEach(function(k){if(db.geo[k]===null)delete db.geo[k]});db.geoV2=1;save()}
 function pK(k){for(var i=0;i<db.imp.length;i++)if(db.imp[i].k===k)return db.imp[i];return null}
 function pById(v){v=String(v||'').trim();if(!v)return null;for(var i=0;i<db.imp.length;i++)if(db.imp[i].id===v)return db.imp[i];return null}
 function pByInd(v){v=String(v||'').trim().toLowerCase();if(!v)return null;var i;for(i=0;i<db.imp.length;i++)if(fullInd(db.imp[i]).trim().toLowerCase()===v)return db.imp[i];for(i=0;i<db.imp.length;i++)if((db.imp[i].ind||'').trim().toLowerCase()===v)return db.imp[i];return null}
@@ -769,13 +788,13 @@ function mkHtml(r,i){
 }
 function badge(l,s){return '<span class="bd '+s.c+'">'+l+': '+s.t+'</span>'}
 function pcHtml(p,showZ){
-  var z=showZ?zName(p):'',dd=(document.getElementById('ign').checked&&myPos&&typeof p.lat==='number')?'<span class="bd">'+kmT(dme(p))+'</span>':'';
-  return '<button class="pc" data-pid="'+esc(p.k)+'"><span class="pa">'+esc(p.ind||'(senza indirizzo)')+(p.scala?' <span style="font-weight:normal">· '+esc(p.scala)+'</span>':'')+'</span><span class="pm">'+esc(p.id)+(p.matr?' · matr. '+esc(p.matr):'')+(z?' · '+esc(z):'')+'</span><span>'+dd+badge('Ord.',stt(nextOrd(p)))+badge('Sem.',stt(nextSem(p)))+'</span></button>';
+  var z=showZ?zName(p):'',dd=(document.getElementById('ign').checked&&myPos&&typeof p.lat==='number')?'<span class="bd">'+kmT(dme(p))+'</span>':'',so=sgOpen(p),sgb=so?'<span class="bd a">⚑ '+so+(so===1?' segnalazione':' segnalazioni')+'</span>':'';
+  return '<button class="pc" data-pid="'+esc(p.k)+'"><span class="pa">'+esc(p.ind||'(senza indirizzo)')+(p.scala?' <span style="font-weight:normal">· '+esc(p.scala)+'</span>':'')+'</span><span class="pm">'+esc(p.id)+(p.matr?' · matr. '+esc(p.matr):'')+(z?' · '+esc(z):'')+'</span><span>'+dd+sgb+badge('Ord.',stt(nextOrd(p)))+badge('Sem.',stt(nextSem(p)))+'</span></button>';
 }
 function irender(){
-  var L=db.imp,q=document.getElementById('iq').value.trim().toLowerCase(),f=document.getElementById('iflt').value,zs=document.getElementById('izn'),zf=zs.value,grp=document.getElementById('igz').checked,sc=0,inn=0,cnt={};
-  L.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)sc++;else if(m<=db.cfg.warn)inn++;var k=(p.z&&zById(p.z))?p.z:'';cnt[k]=(cnt[k]||0)+1});
-  document.getElementById('isum').innerHTML='<button class="chip'+(f==='all'?' on':'')+'" data-chip="all">'+L.length+' impianti</button><button class="chip r'+(f==='sc'?' on':'')+'" data-chip="sc">'+sc+' scadute</button><button class="chip a'+(f==='in'?' on':'')+'" data-chip="in">'+inn+' in scadenza</button>';
+  var L=db.imp,q=document.getElementById('iq').value.trim().toLowerCase(),f=document.getElementById('iflt').value,zs=document.getElementById('izn'),zf=zs.value,grp=document.getElementById('igz').checked,sc=0,inn=0,sgn=0,cnt={};
+  L.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)sc++;else if(m<=db.cfg.warn)inn++;if(sgOpen(p))sgn++;var k=(p.z&&zById(p.z))?p.z:'';cnt[k]=(cnt[k]||0)+1});
+  document.getElementById('isum').innerHTML='<button class="chip'+(f==='all'?' on':'')+'" data-chip="all">'+L.length+' impianti</button><button class="chip r'+(f==='sc'?' on':'')+'" data-chip="sc">'+sc+' scadute</button><button class="chip a'+(f==='in'?' on':'')+'" data-chip="in">'+inn+' in scadenza</button>'+(sgn?'<button class="chip a'+(f==='sg'?' on':'')+'" data-chip="sg">⚑ '+sgn+(sgn===1?' segnalazione':' segnalazioni')+'</button>':'');
   var zo='<option value="">Tutte le zone</option>';
   db.zones.forEach(function(z){zo+='<option value="'+esc(z.id)+'">'+esc(z.name)+' ('+(cnt[z.id]||0)+')</option>'});
   zo+='<option value="__none">Senza zona ('+(cnt['']||0)+')</option>';
@@ -784,7 +803,7 @@ function irender(){
     var a=stt(nextOrd(p)),b=stt(nextSem(p)),m=Math.min(a.v,b.v),pz=(p.z&&zById(p.z))?p.z:'';
     if(q&&((p.id+' '+fullInd(p)+' '+(p.matr||'')+' '+(p.cap||'')+' '+zName(p)).toLowerCase().indexOf(q)<0))return false;
     if(zf==='__none'&&pz)return false;if(zf&&zf!=='__none'&&pz!==zf)return false;
-    if(f==='sc')return m<0;if(f==='in')return m>=0&&m<=db.cfg.warn;if(f==='ex')return m<=db.cfg.warn;if(f==='npo')return a.c==='n';if(f==='nps')return b.c==='n';
+    if(f==='sc')return m<0;if(f==='in')return m>=0&&m<=db.cfg.warn;if(f==='ex')return m<=db.cfg.warn;if(f==='sg')return sgOpen(p)>0;if(f==='npo')return a.c==='n';if(f==='nps')return b.c==='n';
     return true;
   });
   var near=document.getElementById('ign').checked&&myPos;
@@ -794,17 +813,18 @@ function irender(){
     return fullInd(x).localeCompare(fullInd(y),'it',{numeric:true});
   });
   lastR=R;
-  var h='';
+  var h='',anyOpen=false;
   if(grp){
     var G={};R.forEach(function(p){var k=(p.z&&zById(p.z))?p.z:'';(G[k]=G[k]||[]).push(p)});
     var ord=db.zones.map(function(z){return z.id}).concat(['']);
     if(near)ord.sort(function(a,b){function gm(g){return g?Math.min.apply(null,g.map(dme)):1e9}return gm(G[a])-gm(G[b])});
     ord.forEach(function(k){
-      var g=G[k];if(!g)return;var s1=0,s2=0;
+      var g=G[k];if(!g)return;var s1=0,s2=0,kk=k||'_',op=(q!==''||zf!=='')||zopen[kk]===true;if(op)anyOpen=true;
       g.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)s1++;else if(m<=db.cfg.warn)s2++});
-      h+='<details class="zg" open><summary><b>'+esc(k?zById(k).name:'Senza zona')+'</b> · '+g.length+(s1?' · <span style="color:var(--warn)">'+s1+' scadute</span>':'')+(s2?' · <span style="color:var(--str)">'+s2+' in scadenza</span>':'')+'</summary>'+g.map(function(p){return pcHtml(p,false)}).join('')+'</details>';
+      h+='<details class="zg" data-zk="'+esc(kk)+'"'+((q!==''||zf!=='')?' data-auto="1"':'')+(op?' open':'')+'><summary><b>'+esc(k?zById(k).name:'Senza zona')+'</b> · '+g.length+(s1?' · <span style="color:var(--warn)">'+s1+' scadute</span>':'')+(s2?' · <span style="color:var(--str)">'+s2+' in scadenza</span>':'')+'</summary>'+g.map(function(p){return pcHtml(p,false)}).join('')+'</details>';
     });
   }else h=R.map(function(p){return pcHtml(p,true)}).join('');
+  var zb=document.getElementById('zall');zb.hidden=!grp||!R.length;zb.textContent=anyOpen?'Chiudi tutte le zone':'Apri tutte le zone';
   document.getElementById('ilist').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessun impianto trovato.</p>';
   arender();
 }
@@ -812,9 +832,10 @@ document.getElementById('isum').addEventListener('click',function(e){var c=e.tar
 document.getElementById('izn').onchange=irender;
 document.getElementById('igz').onchange=function(e){db.cfg.grp=e.target.checked;save();irender()};
 function openP(k,u){
-  curP=k;unl=!!u;edt=false;edSnap=null;newP=false;document.getElementById('imp-list').hidden=true;document.getElementById('imp-sch').hidden=false;pscheda();window.scrollTo(0,0);
+  var p0=pK(k);curP=k;unl=!!u;edt=false;edSnap=p0?JSON.parse(JSON.stringify(p0)):null;newP=false;if(!scLayer){scLayer=true;lpush(SCL)}
+  document.getElementById('imp-list').hidden=true;document.getElementById('imp-sch').hidden=false;pscheda();window.scrollTo(0,0);
 }
-function closeP(){curP=null;unl=false;edt=false;edSnap=null;newP=false;document.getElementById('imp-sch').hidden=true;document.getElementById('imp-list').hidden=false;dlrender();irender();window.scrollTo(0,0)}
+function closeP(g){if(scLayer){scLayer=false;if(!g)lpop(SCL)}curP=null;unl=false;edt=false;edSnap=null;newP=false;document.getElementById('imp-sch').hidden=true;document.getElementById('imp-list').hidden=false;dlrender();irender();window.scrollTo(0,0)}
 function fieldHtml(F,p){
   var v=p[F.key]==null?'':String(p[F.key]),k=esc(F.key),inp,lk=!!F.lock&&v!==''&&!unl,vo=lk||!canE(),ro=vo?' readonly':'',ds=vo?' disabled':'';
   var span=(F.key==='id'||F.key==='ind'||F.type==='long')?' style="grid-column:1/-1"':'';
@@ -833,7 +854,7 @@ function lockBar(p){
 function pscheda(){
   var p=pK(curP);if(!p){closeP();return}
   var a=stt(nextOrd(p)),b=stt(nextSem(p)),auto=num(p.oc)>0&&p.ol,h='',dsa=canE()?'':' disabled';
-  h+='<button id="ib" class="tg" data-act="back">‹ Tutti gli impianti</button>';
+  h+='<div class="sbar"><button id="ib" data-act="back">‹ Elenco</button>'+(edt&&db.cfg.conf!=='del'?'<button class="pri" data-act="esave">💾 Salva</button><button data-act="ecancel">Annulla</button>':'')+'</div>';
   h+='<div class="card"><h3 id="ptit">'+esc(fullInd(p)||'Nuovo impianto')+'</h3><div class="help">Codice '+esc(p.id||'—')+(p.matr?' · matricola '+esc(p.matr):'')+'</div><a id="pmap" class="bl" href="'+esc(mapsUrl(p))+'" target="_blank" rel="noopener">Apri in Google Maps</a><a id="pdir" class="bl" href="'+esc(dirUrl(p))+'" target="_blank" rel="noopener">Indicazioni stradali</a></div>';
   h+=editBar(p);
   h+=lockBar(p);
@@ -848,10 +869,11 @@ function pscheda(){
      '<div class="stt '+b.c+'">'+(b.d?('Prossima: '+it(b.d)+(b.c==='g'?'':' · '+b.t)):'Prossima: da pianificare')+' (ogni '+db.cfg.sem+' mesi)</div></div>';
   h+='<div class="card"><h3>Segna intervento fatto</h3><label class="f">Data intervento<input type="date" id="fd" value="'+iso(new Date())+'"></label>'+
      '<div class="g2"><button class="pri" data-act="ford">Ordinaria fatta</button><button class="pri" data-act="fsem">Semestrale fatta</button></div></div>';
+  h+=sgCard(p);
   h+='<button data-act="cal1" style="width:100%;margin-top:10px">📅 Aggiungi le scadenze al calendario</button>';
   var sh='';
   p.st.map(function(x,j){return {x:x,j:j}}).sort(function(u,v){return v.x.d<u.x.d?-1:v.x.d>u.x.d?1:0}).forEach(function(o){
-    sh+='<div><span>'+it(o.x.d)+' · '+(o.x.t==='ord'?'Ordinaria':'Semestrale')+(o.x.n?' · '+esc(o.x.n):'')+'</span><button data-act="delst" data-j="'+o.j+'" aria-label="Elimina intervento">✕</button></div>';
+    sh+='<div><span>'+it(o.x.d)+' · '+stLab(o.x.t)+(o.x.n?' · '+esc(o.x.n):'')+'</span><button data-act="delst" data-j="'+o.j+'" aria-label="Elimina intervento">✕</button></div>';
   });
   h+='<div class="card"><h3>Storico interventi</h3><div class="stl">'+(sh||'<div style="color:var(--mute)">Nessun intervento registrato.</div>')+'</div></div>';
   h+='<div class="card"><h3>Dati dell’impianto</h3><div class="g2" style="margin:0">';
@@ -879,13 +901,17 @@ SCH.addEventListener('input',function(e){
 });
 SCH.addEventListener('change',function(e){
   var f=e.target.getAttribute('data-f'),p=pK(curP);
+  if(e.target.hasAttribute('data-sg')&&p){sgToggle(p,e.target.getAttribute('data-sg'),e.target.checked);return}
   if(f==='ol'||f==='oc'||f==='on'||f==='sl')pscheda();
   if(e.target.hasAttribute('data-zone')&&p){var v=e.target.value;if(v===''){p.zm=false;p.z='';zAssign()}else if(v==='__none'){p.zm=true;p.z=''}else{p.zm=true;p.z=v}save();pscheda()}
 });
 SCH.addEventListener('click',function(e){
+  var sd=e.target.closest('[data-sgd]');
+  if(sd){var p9=pK(curP),id9=sd.getAttribute('data-sgd');if(p9&&confirm('Eliminare questa segnalazione?')){p9.sg=(p9.sg||[]).filter(function(x){return x.id!==id9});p9.st=p9.st.filter(function(x){return x.sid!==id9});save();pscheda()}return}
   var t=e.target.closest('[data-act]');if(!t)return;var act=t.getAttribute('data-act'),p=pK(curP);
   if(act==='back'){backFromScheda();return}
   if(act==='edit'){if(p){edt=true;edSnap=JSON.parse(JSON.stringify(p));pscheda()}return}
+  if(act==='sgadd'){var tx=(document.getElementById('sgn').value||'').trim();if(!tx){msg('Scrivi prima la segnalazione');return}if(p){(p.sg=p.sg||[]).push({id:'s'+Date.now().toString(36),t:tx,d:iso(new Date()),done:false});save();pscheda();msg('Segnalazione aggiunta')}return}
   if(act==='esave'){saveEdit();return}
   if(act==='ecancel'){var pp=pK(curP),hh=newP?[1]:(edSnap&&pp?diffP(edSnap,pp):[]);if(!hh.length||confirm('Scartare le modifiche fatte?'))discardEdit();return}
   if(act==='gps1'){if(p&&(typeof p.lat!=='number'||db.cfg.conf==='del'||confirm('Sostituire la posizione salvata con quella in cui ti trovi adesso?')))gpsOne(p);return}
@@ -985,7 +1011,7 @@ function normCfg(){
   c.fields.forEach(function(F){if(!Array.isArray(F.opts))F.opts=[];if(F.lock===undefined)F.lock=['id','ind','cap','citta','prov','matr'].indexOf(F.key)>=0});
   c.warn=Math.max(0,Math.round(num(c.warn===undefined||c.warn===''?30:c.warn)));
   c.sem=Math.max(1,Math.round(num(c.sem===undefined||c.sem===''?6:c.sem)));
-  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===undefined)c.alerts=true;if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
+  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
   c.app=Object.assign({acc:'',theme:'auto',font:'serif',size:16,look:'classico',dens:'n'},c.app||{});
   if(!c.fields.some(function(F){return F.key==='scala'})){var ii=0;c.fields.forEach(function(F,n){if(F.key==='ind')ii=n});c.fields.splice(ii+1,0,{key:'scala',label:'Scala / palazzina',type:'text',opts:[],lock:true})}
   db.cfg=c;
@@ -1310,7 +1336,7 @@ function secImp(){
 }
 function secSto(R){
   var rows=[];
-  db.imp.forEach(function(p){p.st.forEach(function(x){if(x.d>=R[0]&&x.d<=R[1])rows.push({d:x.d,r:[D(x.d),x.t==='ord'?'Ordinaria':'Semestrale',p.id||'',fullInd(p),x.n||'']})})});
+  db.imp.forEach(function(p){p.st.forEach(function(x){if(x.d>=R[0]&&x.d<=R[1])rows.push({d:x.d,r:[D(x.d),stLab(x.t),p.id||'',fullInd(p),x.n||'']})})});
   rows.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
   return {sheet:'Storico manutenzioni',title:'Storico manutenzioni',sub:R[2],head:['Data','Tipo','Codice impianto','Indirizzo','Note'],rows:rows.map(function(o){return o.r})};
 }
@@ -1319,7 +1345,7 @@ function xBuild(){
   if(!Object.keys(on).length){msg('Seleziona almeno una voce da salvare');return null}
   if(on.imp&&!xsel().length){msg('Scegli almeno una colonna degli impianti');return null}
   var R=xrange(),s=[];
-  if(on.rap)s.push(secRap(R));if(on.rie)s.push(secRie(R));if(on.gua)s.push(secGua(R));if(on.imp)s.push(secImp());if(on.sto)s.push(secSto(R));
+  if(on.rap)s.push(secRap(R));if(on.rie)s.push(secRie(R));if(on.gua)s.push(secGua(R));if(on.imp)s.push(secImp());if(on.sto)s.push(secSto(R));if(on.seg)s.push(secSeg(R));
   return s;
 }
 async function xRun(fmtx){
@@ -1382,6 +1408,7 @@ function zRefine(list,R){
   db.zones=db.zones.filter(function(z){return used[z.id]||!z.auto});
 }
 function zAssign(){
+  zPropagate();
   var R=db.cfg.zr||1,n=0,cents={},touched=[];
   db.zones.forEach(function(z){var c=zCent(z.id);if(c)cents[z.id]=c});
   var todo=db.imp.filter(function(p){return !p.z&&!p.zm&&typeof p.lat==='number'}).sort(function(a,b){return (a.cap||'').localeCompare(b.cap||'')||fullInd(a).localeCompare(fullInd(b),'it',{numeric:true})});
@@ -1411,33 +1438,54 @@ function geoQ(p){
   var a=splitInd(p.ind).b;
   return a+', '+(p.cap||'')+' '+(p.citta||'Roma')+', Italia';
 }
-async function geoFetch(q){
-  var tries=[q,q.replace(/,\s*\d{5}\s/,', ')];
-  for(var i=0;i<tries.length;i++){
-    var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&accept-language=it&q='+encodeURIComponent(tries[i]));
+function geoAttempts(p){
+  var b=splitInd(p.ind).b,m=/^(.*?),\s*(\d+[A-Za-z]?(?:\/\w+)?)/.exec(b)||[],street=(m[1]||b.replace(/,.*$/,'')).trim(),num=m[2]||'',cap=(p.cap||'').trim(),city=p.citta||'Roma',E=encodeURIComponent,A=[];
+  A.push({u:'q='+E(b+', '+cap+' '+city+', Italia'),a:0});
+  if(num)A.push({u:'street='+E(num+' '+street)+'&city='+E(city)+(cap?'&postalcode='+E(cap):'')+'&country=Italy',a:0});
+  A.push({u:'q='+E(b+', '+city+', Italia'),a:0});
+  A.push({u:'q='+E(street+', '+cap+' '+city+', Italia'),a:1});
+  if(cap)A.push({u:'postalcode='+E(cap)+'&country=Italy',a:2});
+  return A;
+}
+async function geoFetch(p){
+  var A=geoAttempts(p);
+  for(var i=0;i<A.length;i++){
+    var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&accept-language=it&'+A[i].u);
     if(r.status===429)throw new Error('busy');
     if(!r.ok)throw new Error('http');
     var j=await r.json();
-    if(j&&j.length){var la=parseFloat(j[0].lat),lo=parseFloat(j[0].lon);if(la>35&&la<48&&lo>6&&lo<19)return {lat:la,lon:lo}}
-    if(i<tries.length-1)await sleep(1100);
+    if(j&&j.length){var la=parseFloat(j[0].lat),lo=parseFloat(j[0].lon);if(la>35&&la<48&&lo>6&&lo<19)return {lat:la,lon:lo,a:A[i].a}}
+    if(i<A.length-1)await sleep(1100);
   }
   return null;
+}
+function normB(p){return splitInd(p.ind).b.toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim()}
+function zPropagate(){
+  var m={};
+  db.imp.forEach(function(p){var k=normB(p);if(!k)return;(m[k]=m[k]||[]).push(p)});
+  Object.keys(m).forEach(function(k){
+    var g=m[k],src=g.filter(function(p){return typeof p.lat==='number'}).sort(function(a,b){return (a.pa||0)-(b.pa||0)})[0];
+    if(src)g.forEach(function(p){if(typeof p.lat!=='number'){p.lat=src.lat;p.lon=src.lon;p.pa=src.pa||0}});
+    var zs=g.filter(function(p){return p.z&&zById(p.z)});
+    if(zs.length)g.forEach(function(p){if(!p.z&&!p.zm)p.z=zs[0].z});
+  });
 }
 var geoRun=false;
 function zst(t){var e=document.getElementById('zst');if(e)e.textContent=t}
 async function geoAll(){
   if(geoRun){geoRun=false;zst('Mi fermo…');return}
   geoRun=true;document.getElementById('zgo').textContent='Ferma la ricerca';
-  db.imp.forEach(function(p){var g=db.geo[geoQ(p)];if(g&&typeof p.lat!=='number'){p.lat=g.lat;p.lon=g.lon}});
+  db.imp.forEach(function(p){var g=db.geo[geoQ(p)];if(g&&typeof p.lat!=='number'){p.lat=g.lat;p.lon=g.lon;p.pa=g.a||0}});
+  zPropagate();
   var groups={};
   db.imp.forEach(function(p){if(typeof p.lat==='number')return;var q=geoQ(p);if(db.geo[q]===undefined)(groups[q]=groups[q]||[]).push(p)});
   var qs=Object.keys(groups),done=0,fail=0,err='';
   for(var i=0;i<qs.length&&geoRun;i++){
     zst('Cerco le posizioni… '+done+'/'+qs.length+(fail?' ('+fail+' non trovati)':''));
     try{
-      var res=await geoFetch(qs[i]);
-      db.geo[qs[i]]=res?{lat:res.lat,lon:res.lon}:null;
-      if(res)groups[qs[i]].forEach(function(p){p.lat=res.lat;p.lon=res.lon});else fail++;
+      var res=await geoFetch(groups[qs[i]][0]);
+      db.geo[qs[i]]=res?{lat:res.lat,lon:res.lon,a:res.a}:null;
+      if(res)groups[qs[i]].forEach(function(p){p.lat=res.lat;p.lon=res.lon;p.pa=res.a});else fail++;
     }catch(e){err=e&&e.message==='busy'?'Il servizio di mappe è occupato: riprova tra qualche minuto.':'Serve la connessione a internet. Riprova più tardi.';break}
     done++;if(done%5===0)save();
     await sleep(1100);
@@ -1445,14 +1493,16 @@ async function geoAll(){
   var stopped=!geoRun&&!err&&done<qs.length;
   geoRun=false;document.getElementById('zgo').textContent='Trova posizioni e crea le zone';
   var n=zAssign();save();zrender();irender();
-  zst(err||(stopped?'Ricerca fermata. ':'Fatto. ')+n+' impianti assegnati a una zona'+(fail?' · '+fail+' indirizzi non trovati (assegnali a mano dalla scheda)':'')+'.');
+  var ap=db.imp.filter(function(p){return p.pa>0}).length;
+  zst(err||(stopped?'Ricerca fermata. ':'Fatto. ')+n+' impianti assegnati a una zona'+(ap?' · '+ap+' con posizione approssimata (solo via o CAP)':'')+(fail?' · '+fail+' indirizzi non trovati (assegnali a mano dalla scheda)':'')+'.');
 }
 function zrender(){
   var cnt={},pos=0,nz=0;
   db.imp.forEach(function(p){if(p.z)cnt[p.z]=(cnt[p.z]||0)+1;else nz++;if(typeof p.lat==='number')pos++});
   var h='';
   db.zones.forEach(function(z){
-    h+='<div class="fe" data-zi="'+esc(z.id)+'"><div class="g2" style="margin:0"><label class="f">Nome della zona<input data-zn value="'+esc(z.name)+'"></label><div class="f">Impianti · lunghezza<b style="font-size:1.1rem;color:var(--ink)">'+(cnt[z.id]||0)+' · '+kmT(zDiam(z.id))+'</b></div></div><div class="fb"><button data-zs>Dividi</button><select data-zmg aria-label="Unisci"><option value="">Unisci in…</option>'+db.zones.filter(function(o){return o.id!==z.id}).map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'}).join('')+'</select><button class="dng" data-zd>Elimina</button></div></div>';
+    var info=' · '+(cnt[z.id]||0)+' impianti · '+kmT(zDiam(z.id));
+    h+='<details class="zrow" data-zi="'+esc(z.id)+'" data-zinfo="'+esc(info)+'"'+(zropen[z.id]?' open':'')+'><summary data-zsum>'+esc(z.name)+esc(info)+'</summary><div class="fe"><div class="g2" style="margin:0"><label class="f">Nome della zona<input data-zn value="'+esc(z.name)+'"></label><div class="f">Impianti · lunghezza<b style="font-size:1.1rem;color:var(--ink)">'+(cnt[z.id]||0)+' · '+kmT(zDiam(z.id))+'</b></div></div><div class="fb"><button data-zs>Dividi</button><select data-zmg aria-label="Unisci"><option value="">Unisci in…</option>'+db.zones.filter(function(o){return o.id!==z.id}).map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'}).join('')+'</select><button class="dng" data-zd>Elimina</button></div></div></details>';
   });
   document.getElementById('zl').innerHTML=h||'<div class="help">Nessuna zona ancora. Tocca “Trova posizioni e crea le zone” oppure aggiungine una a mano.</div>';
   var s=document.getElementById('zst');if(s&&!geoRun&&!s.textContent)s.textContent='Con posizione: '+pos+'/'+db.imp.length+' · senza zona: '+nz;
@@ -1469,7 +1519,7 @@ document.getElementById('zre').onclick=function(){
   var n=zAssign();save();zrender();irender();zst('Ricalcolate: '+n+' impianti assegnati.');
 };
 var ZL=document.getElementById('zl');
-ZL.addEventListener('input',function(e){var r=e.target.closest('[data-zi]');if(!r||!e.target.hasAttribute('data-zn'))return;var z=zById(r.getAttribute('data-zi'));if(z){z.name=e.target.value;z.auto=false;save()}});
+ZL.addEventListener('input',function(e){var r=e.target.closest('[data-zi]');if(!r||!e.target.hasAttribute('data-zn'))return;var z=zById(r.getAttribute('data-zi'));if(z){z.name=e.target.value;z.auto=false;save();var sm=r.querySelector('[data-zsum]');if(sm)sm.textContent=z.name+(r.getAttribute('data-zinfo')||'')}});
 ZL.addEventListener('change',function(e){
   var r=e.target.closest('[data-zi]');if(!r)return;
   if(e.target.hasAttribute('data-zmg')&&e.target.value){
@@ -1491,14 +1541,14 @@ function zoneCard(p){
   var o='<option value="">Automatica'+(p.z&&!p.zm?' ('+esc(zName(p))+')':'')+'</option>';
   db.zones.forEach(function(z){o+='<option value="'+esc(z.id)+'"'+(p.zm&&p.z===z.id?' selected':'')+'>'+esc(z.name)+'</option>'});
   o+='<option value="__none"'+(p.zm&&!p.z?' selected':'')+'>Nessuna zona</option>';
-  var pos=typeof p.lat==='number'?'Posizione trovata ✓':(db.geo[geoQ(p)]===null?'Posizione non trovata':'Posizione non ancora cercata');
+  var pos=typeof p.lat==='number'?'Posizione trovata ✓'+(p.pa===1?' (approssimata: solo la via)':p.pa===2?' (approssimata: solo il CAP)':''):(db.geo[geoQ(p)]===null?'Posizione non trovata':'Posizione non ancora cercata');
   return '<div class="card"><h3>Zona</h3><label class="f">Zona<select data-zone'+(canE()?'':' disabled')+'>'+o+'</select></label><div class="help">'+pos+(p.pm?' (impostata da te)':'')+(zName(p)?' · zona: '+esc(zName(p)):'')+'</div><button data-act="geo1">Cerca la posizione dall’indirizzo</button><button data-act="gps1">📍 Usa la mia posizione attuale per questo impianto</button></div>';
 }
 async function geoOne(p){
   msg('Cerco la posizione…');
   try{
-    var q=geoQ(p),r=await geoFetch(q);db.geo[q]=r?{lat:r.lat,lon:r.lon}:null;
-    if(r){p.lat=r.lat;p.lon=r.lon;if(!p.zm&&!p.z)zAssign();msg('Posizione trovata')}else msg('Indirizzo non trovato: scegli la zona a mano');
+    var q=geoQ(p),r=await geoFetch(p);db.geo[q]=r?{lat:r.lat,lon:r.lon,a:r.a}:null;
+    if(r){p.lat=r.lat;p.lon=r.lon;p.pa=r.a;if(!p.zm&&!p.z)zAssign();msg(r.a?'Posizione approssimata (solo la '+(r.a===1?'via':'zona del CAP')+')':'Posizione trovata')}else msg('Indirizzo non trovato: scegli la zona a mano');
     save();
   }catch(e){msg('Serve la connessione a internet')}
   pscheda();
@@ -1506,10 +1556,11 @@ async function geoOne(p){
 
 /* ---------- Avvisi ---------- */
 function dueCounts(){var sc=0,inn=0;db.imp.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)sc++;else if(m<=db.cfg.warn)inn++});return {sc:sc,inn:inn}}
-var alrOff=false;
+var alrOff=false,alrShown=false;
 function arender(){
-  var n=dueCounts(),w=document.getElementById('alrw');
-  if(!db.cfg.alerts||alrOff||(!n.sc&&!n.inn)){w.hidden=true;return}
+  var n=dueCounts(),w=document.getElementById('alrw'),m=db.cfg.alerts;
+  if(m==='off'||alrOff||(!n.sc&&!n.inn)){w.hidden=true;return}
+  if(m==='daily'&&!alrShown){var t=iso(new Date());if(db.cfg.lastBanner===t){w.hidden=true;return}db.cfg.lastBanner=t;alrShown=true;save()}
   w.hidden=false;
   document.getElementById('alr').textContent='⚠️ Manutenzioni: '+n.sc+' scadute · '+n.inn+' in scadenza';
 }
@@ -1525,7 +1576,7 @@ function notifyOpen(){
     else new Notification('Rapporto giornaliero',{body:body});
   }catch(e){}
 }
-document.getElementById('av-b').onchange=function(e){db.cfg.alerts=e.target.checked;save();arender()};
+document.getElementById('av-b').onchange=function(e){db.cfg.alerts=e.target.value;if(e.target.value==='always')alrOff=false;save();arender()};
 document.getElementById('av-n').onchange=async function(e){
   if(e.target.checked){
     if(!('Notification' in window)){e.target.checked=false;msg('Questo browser non supporta le notifiche');return}
@@ -1619,11 +1670,11 @@ function pinStore(pin){
 var pinUntil=0,pinFail=0,pinWait=0,pinNext=null,curPg='day';
 function pinLocked(p){return pinOn()&&db.pin.tabs&&db.pin.tabs[p]&&pinUntil<=Date.now()}
 function pinAsk(next){
-  pinNext=next;document.getElementById('pinov').hidden=false;
+  pinNext=next;document.getElementById('pinov').hidden=false;if(layers.indexOf(PINL)<0)lpush(PINL);
   ['A','B','C'].forEach(function(k){document.getElementById('pin'+k).hidden=k!=='A'});
   var i=document.getElementById('pini');i.value='';document.getElementById('pinm').textContent='';setTimeout(function(){i.focus()},50);
 }
-function pinClose(){document.getElementById('pinov').hidden=true}
+function pinClose(){document.getElementById('pinov').hidden=true;lpop(PINL)}
 function pinUnlock(){
   var m=db.pin.mins;pinUntil=(m==='s'||m===0||m==='0')?Infinity:Date.now()+(+m)*60000;pinFail=0;
   pinClose();var n=pinNext;pinNext=null;if(n)showPage(n);
@@ -1642,9 +1693,9 @@ function tpOpen(el){
   tpEl=el;var i=+el.getAttribute('data-i'),k=el.getAttribute('data-k'),r=day()[i],base=el.value||(k==='b'&&r.a?r.a:'08:00'),x=base.split(':');
   tpMin=(+x[0]||0)*60+(+x[1]||0);
   document.getElementById('tpt').textContent=k==='a'?'Dalle':'Alle';
-  tpDraw();document.getElementById('tps').hidden=false;
+  tpDraw();document.getElementById('tps').hidden=false;if(layers.indexOf(TPL)<0)lpush(TPL);
 }
-function tpClose(){document.getElementById('tps').hidden=true;tpEl=null}
+function tpClose(){document.getElementById('tps').hidden=true;tpEl=null;lpop(TPL)}
 function tpSet(v){if(!tpEl)return;tpEl.value=v;tpEl.dispatchEvent(new Event('input',{bubbles:true}));tpClose()}
 document.getElementById('tph').addEventListener('click',function(e){var h=e.target.getAttribute('data-th');if(h===null)return;tpMin=(+h)*60+tpMin%60;tpDraw()});
 document.getElementById('tpm').addEventListener('click',function(e){var m=e.target.getAttribute('data-tm');if(m===null)return;tpMin=Math.floor(tpMin/60)*60+(+m);tpDraw()});
@@ -1674,13 +1725,6 @@ document.getElementById('pinrs').onclick=function(){
   var rc=pinStore(a);document.getElementById('pinB').hidden=true;document.getElementById('pinC').hidden=false;document.getElementById('pinrcv').textContent=rc;pinSt();
 };
 document.getElementById('pinsv').onclick=function(){document.getElementById('pinC').hidden=true;pinUnlock()};
-function showPage(p){
-  if(pinLocked(p)){pinAsk(p);return}
-  if(pinOn()&&db.pin.mins===0&&curPg!==p&&db.pin.tabs&&db.pin.tabs[curPg])pinUntil=0;
-  curPg=p;showPageRaw(p);arender();
-}
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&pinLocked(curPg)){curPg='day';showPageRaw('day')}});
-
 /* impostazioni PIN */
 function pinPrefs(){if(db.pin)return db.pin;if(!db.pinPrefs)db.pinPrefs={tabs:{pay:true,more:true},mins:5};return db.pinPrefs}
 function pinSt(){
@@ -1728,7 +1772,7 @@ document.getElementById('pmin').onchange=pinOpt(function(e){pinPrefs().mins=e.ta
 function zinit(){
   document.getElementById('zr').value=String(db.cfg.zr).replace('.',',');
   document.getElementById('igz').checked=!!db.cfg.grp;
-  document.getElementById('av-b').checked=!!db.cfg.alerts;document.getElementById('av-n').checked=!!db.cfg.notif;
+  document.getElementById('av-b').value=db.cfg.alerts;document.getElementById('av-n').checked=!!db.cfg.notif;
   document.getElementById('calh').value=String(db.cfg.cal.h);document.getElementById('calr').value=db.cfg.cal.r;
   pinSt();zrender();arender();
 }
@@ -1748,7 +1792,7 @@ document.getElementById('ign').onchange=async function(e){
 };
 async function gpsOne(p){
   msg('Leggo la posizione…');
-  try{var g=await getPos();p.lat=g.lat;p.lon=g.lon;p.pm=true;if(!p.zm&&!p.z)zAssign();save();msg('Posizione salvata')}
+  try{var g=await getPos();p.lat=g.lat;p.lon=g.lon;p.pm=true;p.pa=0;if(!p.zm&&!p.z)zAssign();save();msg('Posizione salvata')}
   catch(e){msg('Non riesco a leggere la posizione: controlla il permesso del telefono')}
   pscheda();
 }
@@ -1761,7 +1805,7 @@ function nnPath(units,start){
 }
 function giriBuild(list,N,fromMe){
   var pos=list.filter(function(p){return typeof p.lat==='number'}),without=list.length-pos.length,U={};
-  pos.forEach(function(p){var k=splitInd(p.ind).b.toLowerCase()+'|'+p.lat.toFixed(5)+','+p.lon.toFixed(5);(U[k]=U[k]||{lat:p.lat,lon:p.lon,items:[]}).items.push(p)});
+  pos.forEach(function(p){var k=splitInd(p.ind).b.toLowerCase()+'|'+p.lat.toFixed(5)+','+p.lon.toFixed(5);(U[k]=U[k]||{lat:p.lat,lon:p.lon,items:[],addr:mapQ(p)}).items.push(p)});
   var left=Object.keys(U).map(function(k){var u=U[k];u.v=Math.min.apply(null,u.items.map(function(p){return Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v)}));return u});
   var groups=[];
   function cent(a){var x=0,y=0;a.forEach(function(u){x+=u.lat;y+=u.lon});return {lat:x/a.length,lon:y/a.length}}
@@ -1784,7 +1828,7 @@ function giriBuild(list,N,fromMe){
   return {groups:groups,without:without};
 }
 function routeUrls(units,fromMe){
-  var stops=units.map(function(u){return u.lat.toFixed(6)+','+u.lon.toFixed(6)}),urls=[],i=0,first=true;
+  var stops=units.map(function(u){return u.items.some(function(p){return p.pa>0})?u.addr:u.lat.toFixed(6)+','+u.lon.toFixed(6)}),urls=[],i=0,first=true;
   while(i<stops.length){
     var chunk=stops.slice(i,i+10),noOrigin=first&&fromMe,u='https://www.google.com/maps/dir/?api=1&travelmode=driving';
     if(noOrigin){u+='&destination='+chunk[chunk.length-1];if(chunk.length>1)u+='&waypoints='+encodeURIComponent(chunk.slice(0,-1).join('|'))}
@@ -1802,18 +1846,18 @@ document.getElementById('ggo').onclick=async function(){
   var res=giriBuild(lastR,N,fromMe),h='';window.__giri=[];
   res.groups.forEach(function(g,i){
     var items=[];g.units.forEach(function(u){u.items.forEach(function(p){items.push(p)})});window.__giri.push(items);
-    h+='<div class="card"><h3>Giro '+(i+1)+' · '+g.n+' impianti · '+g.units.length+(g.units.length===1?' fermata':' fermate')+' · circa '+kmT(g.km)+'</h3><ol class="gl">'+items.map(function(p){return '<li>'+esc(fullInd(p))+' <span class="help">('+esc(p.id)+')</span></li>'}).join('')+'</ol>';
+    h+='<div class="card"><h3>Percorso '+(i+1)+' · '+g.n+' impianti · '+g.units.length+(g.units.length===1?' fermata':' fermate')+' · circa '+kmT(g.km)+'</h3><ol class="gl">'+items.map(function(p){return '<li>'+esc(fullInd(p))+' <span class="help">('+esc(p.id)+')</span></li>'}).join('')+'</ol>';
     routeUrls(g.units,fromMe).forEach(function(u,k,arr){h+='<a class="bl" href="'+esc(u)+'" target="_blank" rel="noopener">Apri il percorso in Maps'+(arr.length>1?' ('+(k+1)+'/'+arr.length+')':'')+'</a>'});
     h+='<button data-gcopy="'+i+'">Copia l’elenco</button></div>';
   });
   if(res.without)h+='<div class="help">'+res.without+' impianti senza posizione non sono inclusi: cercali da Impostazioni → Zone.</div>';
   if(!res.groups.length)h='<div class="help">Nessun impianto con posizione nell’elenco mostrato. Cerca le posizioni da Impostazioni → Zone.</div>';
-  else h='<div class="help">Distanze in linea d’aria. Gli impianti nello stesso indirizzo restano nello stesso giro.</div>'+h;
+  else h='<div class="g2" style="margin:0"><div class="help">Distanze in linea d’aria. Le scale dello stesso indirizzo restano nello stesso percorso.</div><button data-gclr>✕ Azzera e cerca di nuovo</button></div>'+h;
   document.getElementById('giri').innerHTML=h;
 };
 document.getElementById('giri').addEventListener('click',function(e){
   var i=e.target.getAttribute('data-gcopy');if(i===null)return;
-  var t='Giro '+(+i+1)+'\n'+window.__giri[+i].map(function(p,k){return (k+1)+'. '+fullInd(p)+' ('+(p.id||'')+')'}).join('\n');
+  var t='Percorso '+(+i+1)+'\n'+window.__giri[+i].map(function(p,k){return (k+1)+'. '+fullInd(p)+' ('+(p.id||'')+')'}).join('\n');
   try{navigator.clipboard.writeText(t).then(function(){msg('Elenco copiato')},function(){msg('Copia non riuscita')})}catch(x){msg('Copia non riuscita')}
 });
 
@@ -1824,31 +1868,40 @@ function diffP(a,b){
   if((a.z||'')!==(b.z||'')||!!a.zm!==!!b.zm)out.push('• Zona: '+(zName(a)||'automatica')+' → '+(zName(b)||'automatica / nessuna'));
   return out;
 }
-function discardEdit(){
+function discardEdit(exit){
   var p=pK(curP);
   if(newP){if(p)db.imp=db.imp.filter(function(q){return q.k!==p.k});edt=false;newP=false;edSnap=null;save();closeP();return}
   var i=db.imp.findIndex(function(q){return q.k===curP});if(i>=0&&edSnap)db.imp[i]=edSnap;
-  edt=false;edSnap=null;save();pscheda();
+  edt=false;edSnap=null;save();if(exit)closeP();else pscheda();
 }
-function saveEdit(){
+function saveEdit(skip){
   var p=pK(curP);if(!p)return true;
   if(newP){edt=false;newP=false;edSnap=null;save();dlrender();pscheda();msg('Impianto salvato');return true}
   var d=diffP(edSnap,p);
   if(!d.length){edt=false;edSnap=null;msg('Nessuna modifica');pscheda();return true}
-  if(!confirm('Salvare queste modifiche?\n\n'+d.join('\n')))return false;
+  if(!skip&&!confirm('Salvare queste modifiche?\n\n'+d.join('\n')))return false;
   edt=false;edSnap=null;save();dlrender();pscheda();msg('Modifiche salvate');return true;
 }
-function backFromScheda(){
-  if(!edt){closeP();return}
-  var p=pK(curP),has=newP||(edSnap&&p&&diffP(edSnap,p).length);
-  if(!has){edt=false;edSnap=null;closeP();return}
-  if(confirm('Hai modifiche non salvate.\nOK = salvale ora · Annulla = decidi se scartarle')){if(saveEdit())closeP();return}
-  if(confirm('Scartare le modifiche e uscire?'))discardEdit();
+function hasChanges(){
+  var p=pK(curP);if(!p)return false;
+  if(db.cfg.conf==='del')return !!(edSnap&&diffP(edSnap,p).length);
+  return !!(edt&&(newP||(edSnap&&diffP(edSnap,p).length)));
+}
+function backFromScheda(g){
+  if(!hasChanges()){edt=false;closeP(g);return}
+  var p=pK(curP),del=db.cfg.conf==='del',d=newP?['• Nuovo impianto non ancora salvato']:diffP(edSnap,p);
+  if(g){lpush(SCL);scLayer=true}
+  dlgAsk(del?'Hai modificato questa scheda':'Modifiche non salvate',d.join('\n'),
+    del?['Tieni le modifiche ed esci','Annulla la modifica ed esci','Resta nella scheda']:['💾 Salva ed esci','Annulla la modifica ed esci','Continua a modificare'],
+    function(i){
+      if(i===0){if(del)closeP();else if(saveEdit(true))closeP()}
+      else if(i===1)discardEdit(true);
+    });
 }
 function editBar(p){
   if(db.cfg.conf==='del')return '';
   if(!edt)return '<button data-act="edit" class="pri" style="width:100%;margin-top:10px">✏️ Modifica la scheda</button>';
-  return '<div class="card" style="border-color:var(--acc)"><div class="help">✏️ Modifica in corso: i cambiamenti valgono solo dopo “Salva”.</div><div class="g2" style="margin:0"><button data-act="esave" class="pri">💾 Salva</button><button data-act="ecancel">Annulla</button></div></div>';
+  return '<div class="card" style="border-color:var(--acc)"><div class="help">✏️ Modifica in corso: i cambiamenti valgono solo dopo “Salva” (in alto).</div></div>';
 }
 function canE(){return db.cfg.conf==='del'||edt}
 
@@ -1884,6 +1937,92 @@ document.getElementById('lks').addEventListener('click',function(e){var b=e.targ
 document.getElementById('dn').onchange=function(e){db.cfg.app.dens=e.target.value;save();applyApp()};
 document.getElementById('cf').onchange=function(e){db.cfg.conf=e.target.value;save();if(curP)pscheda()};
 document.getElementById('gn').onchange=function(e){db.cfg.gn=Math.max(2,Math.round(num(e.target.value)||10));e.target.value=db.cfg.gn;save()};
+
+/* ---------- NAVIGAZIONE: il gesto indietro di Android ---------- */
+var layers=[],hq=[],hbusy=false,hskip=0,hok=true,hT=null;
+function hrun(){
+  if(hbusy)return;
+  var op=hq.shift();if(!op)return;
+  if(op==='p'){try{history.pushState({a:1},'')}catch(e){hok=false}hrun();return}
+  hbusy=true;hskip++;
+  try{history.back()}catch(e){hbusy=false;hskip=0;hok=false}
+  clearTimeout(hT);hT=setTimeout(function(){if(hbusy){hbusy=false;hskip=0;hrun()}},900);
+}
+function lpush(L){layers.push(L);if(hok){hq.push('p');hrun()}}
+function lpop(L){var i=layers.lastIndexOf(L);if(i<0)return;layers.splice(i,1);if(hok){hq.push('b');hrun()}}
+window.addEventListener('popstate',function(){
+  if(hskip>0){hskip--;hbusy=false;clearTimeout(hT);hrun();return}
+  var L=layers.pop();if(L)L.gest();
+});
+var scLayer=false,pageLayer=false;
+var SCL={gest:function(){scLayer=false;backFromScheda(true)}};
+var PGL={gest:function(){pageLayer=false;if(pinOn()&&db.pin.mins===0&&db.pin.tabs&&db.pin.tabs[curPg])pinUntil=0;curPg='day';showPageRaw('day');arender()}};
+var TPL={gest:function(){document.getElementById('tps').hidden=true;tpEl=null}};
+var PINL={gest:function(){document.getElementById('pinov').hidden=true;pinNext=null}};
+var dlgCb=null;
+var DLGL={gest:function(){document.getElementById('dlg').hidden=true;var cb=dlgCb;dlgCb=null;if(cb)cb(null)}};
+function dlgAsk(title,msgT,btns,cb){
+  document.getElementById('dlgt').textContent=title;document.getElementById('dlgm').textContent=msgT;
+  document.getElementById('dlgb').innerHTML=btns.map(function(b,i){return '<button data-dl="'+i+'"'+(i===0?' class="pri"':'')+'>'+esc(b)+'</button>'}).join('');
+  dlgCb=cb;document.getElementById('dlg').hidden=false;lpush(DLGL);
+}
+document.getElementById('dlgb').addEventListener('click',function(e){
+  var i=e.target.getAttribute('data-dl');if(i===null)return;
+  document.getElementById('dlg').hidden=true;lpop(DLGL);var cb=dlgCb;dlgCb=null;if(cb)cb(+i);
+});
+function showPage(p){
+  if(pinLocked(p)){pinAsk(p);return}
+  if(pinOn()&&db.pin.mins===0&&curPg!==p&&db.pin.tabs&&db.pin.tabs[curPg])pinUntil=0;
+  curPg=p;showPageRaw(p);arender();
+  if(p!=='day'&&!pageLayer){pageLayer=true;lpush(PGL)}
+  else if(p==='day'&&pageLayer){pageLayer=false;lpop(PGL)}
+}
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden&&pinLocked(curPg)){curPg='day';showPageRaw('day');if(pageLayer){pageLayer=false;lpop(PGL)}}
+});
+
+/* ---------- SEGNALAZIONI ---------- */
+function sgOpen(p){return (p.sg||[]).filter(function(s){return !s.done}).length}
+function stLab(t){return t==='ord'?'Ordinaria':t==='sem'?'Semestrale':'⚑ Segnalazione compiuta'}
+function sgCard(p){
+  var L=(p.sg||[]).slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0)||(b.d<a.d?-1:b.d>a.d?1:0)}),h='';
+  L.forEach(function(s){
+    h+='<div class="sgi'+(s.done?' done':'')+'"><label class="chk k"><input type="checkbox" data-sg="'+esc(s.id)+'"'+(s.done?' checked':'')+'><span class="st">'+esc(s.t)+'<small>'+(s.done?'compiuta il '+it(s.dd):'aperta il '+it(s.d))+'</small></span></label><button data-sgd="'+esc(s.id)+'" aria-label="Elimina segnalazione">✕</button></div>';
+  });
+  return '<div class="card"><h3>⚑ Segnalazioni</h3>'+(h||'<div class="help">Nessuna segnalazione.</div>')+'<textarea id="sgn" rows="2" placeholder="Scrivi una segnalazione…" aria-label="Nuova segnalazione"></textarea><button class="pri" data-act="sgadd">+ Aggiungi segnalazione</button></div>';
+}
+function sgToggle(p,id,on){
+  var s=(p.sg||[]).filter(function(x){return x.id===id})[0];if(!s)return;
+  if(on){s.done=true;s.dd=iso(new Date());p.st.push({d:s.dd,t:'sg',n:s.t,sid:s.id})}
+  else{s.done=false;delete s.dd;p.st=p.st.filter(function(x){return x.sid!==s.id})}
+  save();pscheda();
+}
+function secSeg(R){
+  var rows=[];
+  db.imp.forEach(function(p){(p.sg||[]).forEach(function(s){
+    var inR=!s.done||(s.dd&&s.dd>=R[0]&&s.dd<=R[1])||(s.d>=R[0]&&s.d<=R[1]);
+    if(inR)rows.push({d:s.d,r:[D(s.d),p.id||'',fullInd(p),s.t,s.done?'Compiuta':'Aperta',s.dd?D(s.dd):'']});
+  })});
+  rows.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
+  return {sheet:'Segnalazioni',title:'Segnalazioni degli impianti',sub:'Aperte e compiute nel periodo · '+R[2],head:['Aperta il','Codice impianto','Indirizzo','Segnalazione','Stato','Compiuta il'],rows:rows.map(function(o){return o.r})};
+}
+
+/* ---------- ELENCO: zone chiuse, ricordo cosa apro ---------- */
+var zopen={},zropen={};
+document.getElementById('ilist').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('zg')&&!d.hasAttribute('data-auto'))zopen[d.getAttribute('data-zk')]=d.open},true);
+document.getElementById('zall').onclick=function(){
+  var any=!!document.querySelector('#ilist .zg[open]');
+  var all=document.querySelectorAll('#ilist .zg');Array.prototype.forEach.call(all,function(d){zopen[d.getAttribute('data-zk')]=!any});
+  irender();
+};
+ZL.addEventListener('toggle',function(e){var d=e.target;if(d.hasAttribute&&d.hasAttribute('data-zi'))zropen[d.getAttribute('data-zi')]=d.open},true);
+
+/* ---------- PERCORSI ---------- */
+function giriClear(){document.getElementById('giri').innerHTML='';window.__giri=[]}
+document.getElementById('gclr').onclick=function(){giriClear();document.getElementById('iq').scrollIntoView({block:'center'})};
+document.getElementById('giri').addEventListener('click',function(e){
+  if(e.target.hasAttribute('data-gclr')){giriClear();document.getElementById('iq').scrollIntoView({block:'center'})}
+});
 load(iso(new Date()));
 xsync();
 zinit();
