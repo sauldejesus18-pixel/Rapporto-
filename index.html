@@ -743,13 +743,13 @@ document.getElementById('rsf').onchange=function(e){
       Object.assign(db.fest,d.fest||{});
       if(d.firma)db.firma=d.firma;
       if(d.set){Object.assign(db.set,d.set);['ord','pf','pff','tra','alt','tr'].forEach(function(k){document.getElementById('s-'+k).value=db.set[k]||''})}
-      if(d.imp){var ix={};db.imp.forEach(function(p,i){ix[p.k]=i});d.imp.forEach(function(p){if(ix[p.k]!==undefined)db.imp[ix[p.k]]=p;else db.imp.push(p)});dlrender();irender()}
+      if(d.imp){var ix={};db.imp.forEach(function(p,i){ix[p.k]=i});d.imp.forEach(function(p){if(!p.scala){var x=splitInd(p.ind);if(x.s){p.ind=x.b;p.scala=x.s}}if(ix[p.k]!==undefined)db.imp[ix[p.k]]=p;else db.imp.push(p)});dlrender();irender()}
       if(d.cfg){db.cfg=d.cfg;normCfg();applyApp();syncSet();fedit()}
       if(Array.isArray(d.zones)){var zx={};db.zones.forEach(function(z,i){zx[z.id]=i});d.zones.forEach(function(z){if(zx[z.id]!==undefined)db.zones[zx[z.id]]=z;else db.zones.push(z)})}
       if(d.geo)Object.assign(db.geo,d.geo);
       if(Array.isArray(d.docs)){var dx={};db.docs.forEach(function(x,i){dx[x.id]=i});d.docs.forEach(function(x){if(dx[x.id]!==undefined)db.docs[dx[x.id]]=x;else db.docs.push(x)});drender()}
       zinit();
-      save();load(cur);msg('Backup ripristinato');
+      save();load(cur);prender();msg('Backup ripristinato');
     }catch(x){msg('File non valido')}
   };
   r.readAsText(f);e.target.value='';
@@ -1136,7 +1136,7 @@ function cw(ch){
   return 556;
 }
 function tw(t,sz,bd){var w=0;for(var i=0;i<t.length;i++)w+=cw(t[i]);return w*sz/1000*(bd?1.06:1)}
-var WA={'€':'\x80','‚':'\x82','„':'\x84','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97'};
+var WA={'€':'\x80','‚':'\x82','„':'\x84','…':'\x85','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','–':'\x96','—':'\x97','°':'\xb0','·':'\xb7','×':'\xd7','✓':'v','⚑':'[!]'};
 function wa(t){var o='';for(var i=0;i<t.length;i++){var ch=t[i],c=t.charCodeAt(i);o+=WA[ch]||(c<256?ch:'?')}return o}
 function pe(t){return wa(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
 function wrapPdf(t,w,sz,bd){
@@ -1777,7 +1777,7 @@ document.getElementById('pset').onclick=function(){
   if(!/^\d{4,8}$/.test(a)){pinMsg('Il nuovo PIN deve avere da 4 a 8 cifre.');return}
   if(a!==b){pinMsg('I due PIN non coincidono.');return}
   var rc=pinStore(a);['pn1','pn2','pcur'].forEach(function(i){document.getElementById(i).value=''});
-  var m_=db.pin.mins;pinUntil=(m_==='s'||m_===0)?Infinity:Date.now()+(+m_)*60000;pinSt();pinShowRc(rc);pinMsg('PIN salvato. Scrivi il codice di recupero qui sotto.');
+  var m_=db.pin.mins;pinUntil=(m_==='s')?Infinity:(m_===0||m_==='0')?0:Date.now()+(+m_)*60000;pinSt();pinShowRc(rc);pinMsg('PIN salvato. Scrivi il codice di recupero qui sotto.');
 };
 document.getElementById('poff').onclick=function(){
   if(!pinNeed())return;if(!confirm('Disattivare il PIN?'))return;
@@ -1980,7 +1980,7 @@ function hrun(){
   if(op==='p'){try{history.pushState({a:1},'')}catch(e){hok=false}hrun();return}
   hbusy=true;hskip++;
   try{history.back()}catch(e){hbusy=false;hskip=0;hok=false}
-  clearTimeout(hT);hT=setTimeout(function(){if(hbusy){hbusy=false;hskip=0;hrun()}},900);
+  clearTimeout(hT);hT=setTimeout(function(){if(hbusy){hbusy=false;hskip=Math.max(0,hskip-1);hrun()}},400);
 }
 function lpush(L){layers.push(L);if(hok){hq.push('p');hrun()}}
 function lpop(L){var i=layers.lastIndexOf(L);if(i<0)return;layers.splice(i,1);if(hok){hq.push('b');hrun()}}
