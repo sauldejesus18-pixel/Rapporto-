@@ -120,7 +120,7 @@ button,select{border-radius:var(--radb);border-width:var(--bw)}
 .tpf{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--paper)}
 input.tpi{cursor:pointer}
 
-.sbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);padding:6px 0;margin-bottom:6px;display:flex;gap:8px}
+.sbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 48px);z-index:6;background:var(--bg);padding:6px 0;margin-bottom:6px;display:flex;gap:8px}
 .sbar button{min-height:44px}
 .sbar #ib{flex:1;text-align:left}
 .sgi{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-top:1px dashed var(--line);padding-top:6px}
@@ -161,7 +161,16 @@ input.tpi{cursor:pointer}
 .fnm small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh .rs{white-space:normal;overflow:visible;text-overflow:clip}
 .rs2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:.85rem;font-weight:normal}
-@media print{body{background:#fff;color:#000}.tabs,#tg,.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:7;background:var(--bg);display:flex;justify-content:space-between;align-items:center;height:48px;margin:-12px -12px 6px;padding:0 12px}
+.topbar b{font-size:1.05rem}
+#bell{position:relative;border:0;background:transparent;font-size:1.5rem;min-width:48px;min-height:44px;padding:0}
+.bdot{position:absolute;top:6px;right:8px;width:13px;height:13px;border-radius:50%;border:2px solid var(--bg);background:var(--warn)}
+.bdot.h{background:var(--warn)}.bdot.m{background:var(--str)}.bdot.l{background:var(--acc)}
+.alc{border:1px solid var(--line);border-left-width:6px;padding:8px;display:grid;gap:8px;background:var(--paper)}
+.alc.h{border-left-color:var(--warn)}.alc.m{border-left-color:var(--str)}.alc.l{border-left-color:var(--acc)}
+.alc .alt{display:flex;gap:10px;align-items:flex-start}.alc .ali{font-size:1.4rem}.alc small{display:block;color:var(--mute)}
+.alrow{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center}
+@media print{.topbar,.ov{display:none}body{background:#fff;color:#000}.tabs,#tg,.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 
 [hidden]{display:none!important}
 .sum #pbox{display:block;padding:0}
@@ -190,7 +199,7 @@ html,body{overscroll-behavior-y:none}
 </head>
 <body>
 <div class="wrap">
-<div class="alrw" id="alrw" hidden><button id="alr" class="alr"></button><button id="alrx" aria-label="Nascondi avviso">✕</button></div>
+<div class="topbar"><b id="tbt">Rapporto</b><button id="bell" aria-label="Avvisi">🔔<span id="bdot" class="bdot" hidden></span></button></div>
 
 <section class="pg" id="p-day">
   <div class="head">
@@ -235,8 +244,7 @@ html,body{overscroll-behavior-y:none}
 
 <section class="pg" id="p-imp" hidden>
   <div id="imp-list">
-    <h2>Impianti</h2>
-    <div class="chips" id="isum"></div>
+        <div class="chips" id="isum"></div>
     <div style="display:grid;gap:8px;margin:10px 0">
       <input id="iq" type="search" placeholder="Cerca per indirizzo, codice, matricola o zona" aria-label="Cerca impianto">
       <div class="g2" style="margin:0">
@@ -291,9 +299,13 @@ html,body{overscroll-behavior-y:none}
     <div class="help">Anteprima: Via Giacomo Peroni, 400 · Manutenzione ordinaria 08:00–12:00</div>
   </div></div>
 <div class="sp" id="sp-avvisi" data-ic="🔔" data-t="Avvisi" data-d="Scadenze in alto e notifiche" data-g="Aspetto e comportamento" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Avvisi</b></div><div class="dbody">
-    <label class="f">Avviso in alto con le scadenze<select id="av-b"><option value="always">Ogni volta che apro l’app</option><option value="daily">Una volta al giorno</option><option value="off">Mai</option></select></label>
-    <label class="chk k"><input type="checkbox" id="av-n"> Notifica all’apertura dell’app (una volta al giorno)</label>
-    <div class="help">Gli avvisi compaiono quando apri l’app. Per un promemoria anche ad app chiusa usa il calendario: il pulsante è nella scheda Impianti.</div>
+    <div class="help">Scegli quali avvisi vuoi ricevere e quanto sono importanti. Il campanello in alto a destra mostra un puntino quando c’è almeno un avviso da vedere: rosso se ce n’è uno di importanza alta, arancione se media, blu se bassa. Quando non ci sono avvisi il puntino sparisce.</div>
+    <div class="f">Cosa vuoi ricevere e con quale importanza</div>
+    <div id="alt" style="display:grid;gap:10px"></div>
+    <label class="f">Mostra puntino e notifiche da questa importanza<select id="amin"><option value="l">Tutti gli avvisi</option><option value="m">Importanza media e alta</option><option value="h">Solo importanza alta</option></select></label>
+    <label class="f">Ricordami il backup dopo (giorni)<input id="abk" inputmode="numeric"></label>
+    <label class="chk k"><input type="checkbox" id="av-n"> Notifica del telefono all’apertura dell’app (una volta al giorno)</label>
+    <div class="help">La notifica compare quando apri l’app. Per un promemoria anche ad app chiusa usa il calendario (scheda Impianti).</div>
   </div></div>
 <div class="sp" id="sp-conferme" data-ic="✅" data-t="Conferme" data-d="Quando chiedere conferma" data-g="Aspetto e comportamento" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Conferme</b></div><div class="dbody">
     <label class="f">Quando chiedere conferma<select id="cf"><option value="all">Sempre (consigliato)</option><option value="del">Solo per le eliminazioni</option></select></label>
@@ -462,6 +474,10 @@ html,body{overscroll-behavior-y:none}
   <div id="pinC" hidden><h2 style="margin:0">Nuovo codice di recupero</h2><div class="rcv" id="pinrcv"></div><div class="help">Il vecchio codice non vale più. Scrivi questo in un posto sicuro: non verrà mostrato di nuovo.</div><button id="pinsv" class="pri">Ho salvato il codice</button></div>
 </div></div>
 <datalist id="dl-marca"></datalist><input type="file" id="sgf" accept="image/*" multiple hidden><input type="file" id="pfile" accept="application/pdf,.pdf,image/*" multiple hidden>
+<div class="ov tp" id="alv" hidden><div class="tpb" role="dialog" aria-label="Avvisi">
+  <div class="tphd"><b>🔔 Avvisi</b><button id="alvx" class="pri">Chiudi</button></div>
+  <div class="tpbody"><div id="alvl" style="display:grid;gap:8px"></div><button id="alvs">⚙️ Impostazioni degli avvisi</button></div>
+</div></div>
 <div class="ov tp" id="cpk" hidden><div class="tpb" role="dialog" aria-label="Catalogo componenti">
   <div class="tphd"><b id="cpkt">Aggiungi componente</b><button id="cpkx" class="pri">Fine</button></div>
   <div class="tpbody">
@@ -664,6 +680,7 @@ document.getElementById('mcopy').onclick=function(){
 function showPageRaw(p){
   ['day','month','imp','arc','more'].forEach(function(k){document.getElementById('p-'+k).hidden=(k!==p)});
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-p')===p)});
+  document.getElementById('tbt').textContent=({day:'Rapporto',month:'Mese',imp:'Impianti',arc:'Archivio',more:'Impostazioni'})[p]||'';
   if(p==='month')mrender();
   if(p==='imp'){if(curP)pscheda();else irender()}
   if(p==='arc'){drender();cRender()}
@@ -770,7 +787,9 @@ document.getElementById('share').onclick=async function(){
   }catch(e){if(!e||e.name!=='AbortError')msg('Condivisione non riuscita: usa “Salva come immagine”')}
 };
 document.getElementById('bk').onclick=async function(){
-  report(await saveFile('rapporti-backup-'+iso(new Date())+'.json',JSON.stringify(db),'application/json'),'Backup salvato in Download');
+  var r=await saveFile('rapporti-backup-'+iso(new Date())+'.json',JSON.stringify(db),'application/json');
+  report(r,'Backup salvato in Download');
+  if(r==='ok'){db.cfg.lastBackup=iso(new Date());save();arender()}
 };
 document.getElementById('off').onclick=async function(){
   report(await saveFile('rapporto-giornaliero.html',SRC,'text/html'),'App salvata in Download');
@@ -1095,7 +1114,10 @@ function normCfg(){
   c.fields.forEach(function(F){if(!Array.isArray(F.opts))F.opts=[];if(F.lock===undefined)F.lock=['id','ind','cap','citta','prov','matr'].indexOf(F.key)>=0});
   c.warn=Math.max(0,Math.round(num(c.warn===undefined||c.warn===''?30:c.warn)));
   c.sem=Math.max(1,Math.round(num(c.sem===undefined||c.sem===''?6:c.sem)));
-  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.tipoSec=c.tipoSec||{};c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
+  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.tipoSec=c.tipoSec||{};c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
+  var AD={scad:{on:true,imp:'h'},prox:{on:true,imp:'m'},sgn:{on:true,imp:'m'},doc:{on:true,imp:'l'},zona:{on:true,imp:'l'},bk:{on:true,imp:'m'}};
+  c.al=c.al||{};c.al.types=c.al.types||{};Object.keys(AD).forEach(function(k){c.al.types[k]=Object.assign({},AD[k],c.al.types[k])});
+  if(!c.al.min)c.al.min='l';c.al.bkDays=Math.max(1,Math.round(num(c.al.bkDays)||7));c.al.snooze=c.al.snooze||{};if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
   c.app=Object.assign({acc:'',theme:'auto',font:'serif',size:16,look:'classico',dens:'n'},c.app||{});
   if(!c.fields.some(function(F){return F.key==='scala'})){var ii=0;c.fields.forEach(function(F,n){if(F.key==='ind')ii=n});c.fields.splice(ii+1,0,{key:'scala',label:'Scala / palazzina',type:'text',opts:[],lock:true})}
   db.cfg=c;
@@ -1601,28 +1623,97 @@ async function geoOne(p){
 }
 
 /* ---------- Avvisi ---------- */
-function dueCounts(){var sc=0,inn=0;db.imp.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)sc++;else if(m<=db.cfg.warn)inn++});return {sc:sc,inn:inn}}
-var alrOff=false,alrShown=false;
-function arender(){
-  var n=dueCounts(),w=document.getElementById('alrw'),m=db.cfg.alerts;
-  if(m==='off'||alrOff||(!n.sc&&!n.inn)){w.hidden=true;return}
-  if(m==='daily'&&!alrShown){var t=iso(new Date());if(db.cfg.lastBanner===t){w.hidden=true;return}db.cfg.lastBanner=t;alrShown=true;save()}
-  w.hidden=false;
-  document.getElementById('alr').textContent='⚠️ Manutenzioni: '+n.sc+' scadute · '+n.inn+' in scadenza';
+/* ---------- AVVISI: campanella ---------- */
+var ATYPES=[
+  {k:'scad',ic:'⛔',lab:'Manutenzioni scadute'},
+  {k:'prox',ic:'⏰',lab:'Manutenzioni in scadenza'},
+  {k:'sgn',ic:'⚑',lab:'Segnalazioni aperte'},
+  {k:'doc',ic:'📁',lab:'Documenti da smistare'},
+  {k:'zona',ic:'🗺️',lab:'Impianti senza zona'},
+  {k:'bk',ic:'💾',lab:'Backup da fare'}];
+var AORD={h:0,m:1,l:2},AIMP={h:'alta',m:'media',l:'bassa'};
+function alText(k,n){
+  if(k==='scad')return n+(n===1?' impianto con manutenzione scaduta':' impianti con manutenzione scaduta');
+  if(k==='prox')return n+(n===1?' impianto':' impianti')+' con manutenzione in scadenza (entro '+db.cfg.warn+' giorni)';
+  if(k==='sgn')return n+(n===1?' segnalazione aperta':' segnalazioni aperte');
+  if(k==='doc')return n+(n===1?' documento da smistare':' documenti da smistare');
+  if(k==='zona')return n+(n===1?' impianto senza zona':' impianti senza zona');
+  var lb=db.cfg.lastBackup;return lb?'Ultimo backup '+(-diffD(lb))+' giorni fa':'Non hai ancora fatto un backup';
 }
-document.getElementById('alr').onclick=function(){showPage('imp');document.getElementById('iflt').value='ex';document.getElementById('izn').value='';document.getElementById('igz').checked=true;if(!curP)irender()};
-document.getElementById('alrx').onclick=function(){alrOff=true;arender()};
+function alList(){
+  var A=db.cfg.al,today=iso(new Date()),sc=0,px=0,sg=0,cnt={};
+  db.imp.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)sc++;else if(m<=db.cfg.warn)px++;sg+=sgOpen(p)});
+  cnt.scad=sc;cnt.prox=px;cnt.sgn=sg;cnt.doc=db.docs.filter(isNewDoc).length;
+  cnt.zona=db.zones.length?db.imp.filter(function(p){return !p.z}).length:0;
+  var lb=db.cfg.lastBackup;cnt.bk=((lb?-diffD(lb):9999)>=A.bkDays&&(db.imp.length||Object.keys(db.days).length))?1:0;
+  var out=[];
+  ATYPES.forEach(function(T){
+    var c=A.types[T.k];
+    if(!c.on||!cnt[T.k]||AORD[c.imp]>AORD[A.min]||A.snooze[T.k]===today)return;
+    out.push({k:T.k,ic:T.ic,imp:c.imp,n:cnt[T.k]});
+  });
+  out.sort(function(a,b){return AORD[a.imp]-AORD[b.imp]});
+  return out;
+}
+function bellRender(){
+  var L=alList(),d=document.getElementById('bdot');
+  if(!L.length){d.hidden=true;return}
+  d.hidden=false;d.className='bdot '+L[0].imp;
+}
+function arender(){bellRender()}
+var ALVL={gest:function(){document.getElementById('alv').hidden=true}};
+function alvRender(){
+  var h='';
+  alList().forEach(function(a){
+    h+='<div class="alc '+a.imp+'"><div class="alt"><span class="ali">'+a.ic+'</span><div><b>'+esc(alText(a.k,a.n))+'</b><small>Importanza '+AIMP[a.imp]+'</small></div></div><div class="g2" style="margin:0"><button class="pri" data-alo="'+a.k+'">Apri</button><button data-alh="'+a.k+'">Nascondi oggi</button></div></div>';
+  });
+  document.getElementById('alvl').innerHTML=h||'<div class="help" style="text-align:center;padding:14px">Nessun avviso da vedere ✔️</div>';
+}
+function alvOpen(){alvRender();document.getElementById('alv').hidden=false;if(layers.indexOf(ALVL)<0)lpush(ALVL)}
+function alvClose(){document.getElementById('alv').hidden=true;lpop(ALVL)}
+function alGo(k){
+  alvClose();
+  if(k==='doc'){showPage('arc');spOpen('arc','sp-deposito');document.getElementById('dflt').value='new';drender();return}
+  if(k==='bk'){showPage('more');if(!pinLocked('more'))spOpen('more','sp-backup');return}
+  if(curP){if(hasChanges()){msg('Salva o annulla prima le modifiche alla scheda');return}closeP()}
+  showPage('imp');
+  document.getElementById('iq').value='';document.getElementById('izn').value=(k==='zona'?'__none':'');
+  document.getElementById('iflt').value=(k==='scad'?'sc':k==='prox'?'in':k==='sgn'?'sg':'all');
+  document.getElementById('igz').checked=true;irender();
+}
+document.getElementById('bell').onclick=alvOpen;
+document.getElementById('alvx').onclick=alvClose;
+document.getElementById('alvs').onclick=function(){alvClose();showPage('more');if(!pinLocked('more'))spOpen('more','sp-avvisi')};
+document.getElementById('alvl').addEventListener('click',function(e){
+  var o=e.target.getAttribute('data-alo');if(o){alGo(o);return}
+  var h=e.target.getAttribute('data-alh');if(h){db.cfg.al.snooze[h]=iso(new Date());save();alvRender();bellRender()}
+});
+function alRender(){
+  var A=db.cfg.al,h='';
+  ATYPES.forEach(function(T){
+    var c=A.types[T.k];
+    h+='<div class="alrow"><label class="chk k"><input type="checkbox" data-at="'+T.k+'"'+(c.on?' checked':'')+'> '+T.ic+' '+esc(T.lab)+'</label><select data-ai="'+T.k+'" aria-label="Importanza"><option value="h"'+(c.imp==='h'?' selected':'')+'>Alta</option><option value="m"'+(c.imp==='m'?' selected':'')+'>Media</option><option value="l"'+(c.imp==='l'?' selected':'')+'>Bassa</option></select></div>';
+  });
+  document.getElementById('alt').innerHTML=h;
+  document.getElementById('amin').value=A.min;document.getElementById('abk').value=A.bkDays;
+}
+document.getElementById('alt').addEventListener('change',function(e){
+  var t=e.target.getAttribute('data-at'),i=e.target.getAttribute('data-ai'),A=db.cfg.al;
+  if(t)A.types[t].on=e.target.checked;if(i)A.types[i].imp=e.target.value;
+  save();bellRender();
+});
+document.getElementById('amin').onchange=function(e){db.cfg.al.min=e.target.value;save();bellRender()};
+document.getElementById('abk').onchange=function(e){db.cfg.al.bkDays=Math.max(1,Math.round(num(e.target.value)||7));e.target.value=db.cfg.al.bkDays;save();bellRender()};
 function notifyOpen(){
-  var n=dueCounts();
-  if(!db.cfg.notif||(!n.sc&&!n.inn)||!('Notification' in window)||Notification.permission!=='granted')return;
+  var L=alList();
+  if(!db.cfg.notif||!L.length||!('Notification' in window)||Notification.permission!=='granted')return;
   var t=iso(new Date());if(db.cfg.lastNotif===t)return;db.cfg.lastNotif=t;save();
-  var body='Manutenzioni: '+n.sc+' scadute, '+n.inn+' in scadenza';
+  var body=L.slice(0,3).map(function(a){return alText(a.k,a.n)}).join(' · ');
   try{
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(function(r){r.showNotification('Rapporto giornaliero',{body:body,icon:'icon-192.png',tag:'scadenze'})}).catch(function(){new Notification('Rapporto giornaliero',{body:body})});
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(function(r){r.showNotification('Rapporto giornaliero',{body:body,icon:'icon-192.png',tag:'avvisi'})}).catch(function(){new Notification('Rapporto giornaliero',{body:body})});
     else new Notification('Rapporto giornaliero',{body:body});
   }catch(e){}
 }
-document.getElementById('av-b').onchange=function(e){db.cfg.alerts=e.target.value;if(e.target.value==='always')alrOff=false;save();arender()};
 document.getElementById('av-n').onchange=async function(e){
   if(e.target.checked){
     if(!('Notification' in window)){e.target.checked=false;msg('Questo browser non supporta le notifiche');return}
@@ -1818,7 +1909,7 @@ document.getElementById('pmin').onchange=pinOpt(function(e){pinPrefs().mins=e.ta
 function zinit(){
   document.getElementById('zr').value=String(db.cfg.zr).replace('.',',');
   document.getElementById('igz').checked=!!db.cfg.grp;
-  document.getElementById('av-b').value=db.cfg.alerts;document.getElementById('av-n').checked=!!db.cfg.notif;
+  alRender();document.getElementById('av-n').checked=!!db.cfg.notif;
   document.getElementById('calh').value=String(db.cfg.cal.h);document.getElementById('calr').value=db.cfg.cal.r;
   pinSt();zrender();arender();
 }
@@ -2437,7 +2528,7 @@ function catInit(){
 /* ---------- SOTTO-PAGINE (menu Impostazioni e Archivio) ---------- */
 var spCur=null,spPage=null,SPL={gest:function(){spHide()}};
 function spMenu(key){
-  var pg=document.getElementById('p-'+key),h='<h2>'+(key==='more'?'Impostazioni':'Archivio')+'</h2>',g=null;
+  var pg=document.getElementById('p-'+key),h='',g=null;
   Array.prototype.forEach.call(pg.querySelectorAll('.sp'),function(sp){
     if(sp.getAttribute('data-g')!==g){g=sp.getAttribute('data-g');h+='<div class="mg">'+esc(g)+'</div>'}
     h+='<button class="mi" data-sp="'+sp.id+'" data-pg="'+key+'"><span class="mic">'+sp.getAttribute('data-ic')+'</span><span class="mit"><b>'+esc(sp.getAttribute('data-t'))+'</b><small>'+esc(sp.getAttribute('data-d'))+'</small></span><span class="mch">›</span></button>';
