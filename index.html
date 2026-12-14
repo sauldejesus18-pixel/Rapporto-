@@ -170,6 +170,12 @@ input.tpi{cursor:pointer}
 .alc.h{border-left-color:var(--warn)}.alc.m{border-left-color:var(--str)}.alc.l{border-left-color:var(--acc)}
 .alc .alt{display:flex;gap:10px;align-items:flex-start}.alc .ali{font-size:1.4rem}.alc small{display:block;color:var(--mute)}
 .alrow{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center}
+.cph{float:right;width:92px;margin:0 0 4px 8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.cph.big{float:none;width:100%;margin:0 0 6px}
+.cph.sm{width:48px;height:48px;object-fit:cover;margin:0 8px 0 0}
+img.cph:not([src]){display:none}
+.cc::after{content:'';display:block;clear:both}
+.cfr small{display:block;color:var(--mute)}
 @media print{.topbar,.ov{display:none}body{background:#fff;color:#000}.tabs,#tg,.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 
 [hidden]{display:none!important}
@@ -432,16 +438,33 @@ html,body{overscroll-behavior-y:none}
 <section class="pg" id="p-arc" hidden>
   <div id="mnu-arc"></div>
   <div class="sp" id="sp-catalogo" data-ic="🔩" data-t="Catalogo componenti" data-d="Cerca codici e caratteristiche" data-g="Archivio" hidden><div class="sbar"><button data-spb>‹ Archivio</button><b class="spt">Catalogo componenti</b></div><div class="dbody">
-      <div class="help" id="cinfo"></div>
+      <details class="dsec" id="cfoto" style="margin:0 0 10px"><summary>📷 Foto dei componenti</summary><div class="dbody">
+      <div class="help">Le foto non sono dentro l’app per non appesantirla: le scarichi una volta (serve internet) e poi restano sul telefono. Scegli le sezioni che ti servono; quelle che non usi le elimini per liberare spazio, e le puoi riscaricare quando vuoi.</div>
+      <div class="help" id="cfst"></div>
+      <input id="cfq" type="search" placeholder="Filtra le sezioni" aria-label="Filtra le sezioni">
+      <div class="g2" style="margin:0"><button id="cfall">Seleziona tutte</button><button id="cfnone">Nessuna</button></div>
+      <button id="cftip">Solo le sezioni scelte per le tipologie</button>
+      <div class="help" id="cfsel"></div>
+      <div id="cfl" style="display:grid;gap:6px;max-height:46vh;overflow:auto"></div>
+      <div class="g2" style="margin:0"><button id="cfdl" class="pri">Scarica le selezionate</button><button id="cfrm" style="color:var(--warn)">Elimina le selezionate</button></div>
+      <button id="cfrmall" style="color:var(--warn)">Elimina tutte le foto dal telefono</button>
+    </div></details>
+    <div class="help" id="cinfo"></div>
       <input id="cq" type="search" placeholder="Cerca codice, nome o caratteristica (es. 612250, pattino, 24V)" aria-label="Cerca nel catalogo">
       <label class="f">Sezione<select id="csec"></select></label>
       <div id="cres" style="display:grid;gap:8px"></div>
     </div></div>
   <div class="sp" id="sp-deposito" data-ic="📁" data-t="Deposito documenti" data-d="Manuali, schemi e foto" data-g="Archivio" hidden><div class="sbar"><button data-spb>‹ Archivio</button><b class="spt">Deposito documenti</b></div><div class="dbody">
-      <div class="help">Carica qui manuali e schemi (PDF) o foto. Se nel nome del file c’è il tipo o la marca (per esempio “Manuale Ceam MRL.pdf”) li smisto da solo; altrimenti scegli tu a quali impianti servono. Ogni impianto vede in automatico i documenti del suo tipo, marca e modello, e quelli che hanno nel nome il suo codice, la matricola, il modello o il codice di un suo componente.</div>
+      <div class="help">Carica qui manuali, schemi e altri documenti (PDF) o foto, divisi per categorie. Se nel nome del file c’è il tipo o la marca (per esempio “Manuale Ceam MRL.pdf”) li smisto da solo; altrimenti scegli tu a quali impianti servono. Ogni impianto vede in automatico i documenti del suo tipo, marca e modello, e quelli che hanno nel nome il suo codice, la matricola, il modello o il codice di un suo componente.</div>
       <button id="dadd" class="pri">+ Aggiungi file al deposito</button>
       <input type="file" id="dfile" accept="application/pdf,.pdf,image/*" multiple hidden>
-      <label class="f">Mostra<select id="dflt"><option value="all">Tutti i documenti</option><option value="new">Solo da smistare</option></select></label>
+      <label class="f">Categoria dei nuovi file<select id="dcup"></select></label>
+      <select id="dflt" hidden></select>
+      <div class="chips" id="dchips"></div>
+      <details class="dsec" id="dcman" style="margin:0"><summary>🏷️ Gestisci le categorie</summary><div class="dbody">
+        <div id="dcl" style="display:grid;gap:8px"></div>
+        <div class="g2" style="margin:0;grid-template-columns:1fr auto"><input id="dcnew" placeholder="Nuova categoria" aria-label="Nuova categoria"><button id="dcadd" class="pri">Aggiungi</button></div>
+      </div></details>
       <div id="dst" class="help"></div>
       <div id="dlist" style="display:grid;gap:8px"></div>
     </div></div>
@@ -973,7 +996,7 @@ function pscheda(){
   h+='</div></div>';
   if(canE())h+='<button data-act="del" style="width:100%;margin-top:10px;color:var(--warn)">Elimina impianto</button>';
   document.getElementById('imp-sch').innerHTML=h;
-  arender();phLoad();
+  arender();phLoad();cphLoad();
 }
 document.getElementById('ilist').addEventListener('click',function(e){var b=e.target.closest('[data-pid]');if(b)openP(b.getAttribute('data-pid'))});
 document.getElementById('iq').oninput=irender;
@@ -1114,7 +1137,7 @@ function normCfg(){
   c.fields.forEach(function(F){if(!Array.isArray(F.opts))F.opts=[];if(F.lock===undefined)F.lock=['id','ind','cap','citta','prov','matr'].indexOf(F.key)>=0});
   c.warn=Math.max(0,Math.round(num(c.warn===undefined||c.warn===''?30:c.warn)));
   c.sem=Math.max(1,Math.round(num(c.sem===undefined||c.sem===''?6:c.sem)));
-  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.tipoSec=c.tipoSec||{};c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
+  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.tipoSec=c.tipoSec||{};c.catPh=c.catPh||{};if(!Array.isArray(c.docCats)||!c.docCats.length)c.docCats=[{id:'manuale',name:'Manuali'},{id:'schema',name:'Schemi'},{id:'altro',name:'Altro'}];if(!c.docCats.some(function(x){return x.id==='altro'}))c.docCats.push({id:'altro',name:'Altro'});c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
   var AD={scad:{on:true,imp:'h'},prox:{on:true,imp:'m'},sgn:{on:true,imp:'m'},doc:{on:true,imp:'l'},zona:{on:true,imp:'l'},bk:{on:true,imp:'m'}};
   c.al=c.al||{};c.al.types=c.al.types||{};Object.keys(AD).forEach(function(k){c.al.types[k]=Object.assign({},AD[k],c.al.types[k])});
   if(!c.al.min)c.al.min='l';c.al.bkDays=Math.max(1,Math.round(num(c.al.bkDays)||7));c.al.snooze=c.al.snooze||{};if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
@@ -2172,13 +2195,13 @@ function idb(){
   if(_idb)return _idb;
   _idb=new Promise(function(res,rej){
     if(!window.indexedDB)return rej(new Error('noidb'));
-    var r=indexedDB.open('rapporto-files',1);
-    r.onupgradeneeded=function(){r.result.createObjectStore('files',{keyPath:'id'})};
+    var r=indexedDB.open('rapporto-files',2);
+    r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('catphotos'))d.createObjectStore('catphotos',{keyPath:'sec'})};
     r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};
   });
   return _idb;
 }
-function idbTx(mode,fn){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction('files',mode),rq=fn(t.objectStore('files'));t.oncomplete=function(){res(rq&&rq.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
+function idbTx(mode,fn,store){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction(store||'files',mode),rq=fn(t.objectStore(store||'files'));t.oncomplete=function(){res(rq&&rq.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
 function fPut(rec){return idbTx('readwrite',function(s){return s.put(rec)})}
 function fGet(id){return idbTx('readonly',function(s){return s.get(id)})}
 function fDel(id){return idbTx('readwrite',function(s){return s.delete(id)}).catch(function(){})}
@@ -2225,12 +2248,13 @@ function docMatch(d,p){
   return null;
 }
 function isNewDoc(d){return !(d.plants||[]).length&&!(d.tipo||[]).length&&!(d.marca||[]).length&&!(d.mod||[]).length&&!db.imp.some(function(p){return docMatch(d,p)})}
-function kindLab(k){return k==='schema'?'Schema':k==='manuale'?'Manuale':'Altro'}
+function kindLab(k){var c=db.cfg.docCats.filter(function(x){return x.id===k})[0];return c?c.name:'Altro'}
 function autoTag(name){
   var n=name.toLowerCase(),t=[],m=[];
   optsOf('tipo').forEach(function(o){if(o&&n.indexOf(String(o).toLowerCase())>=0)t.push(o)});
   optsOf('marca').forEach(function(o){if(o&&n.indexOf(String(o).toLowerCase())>=0)m.push(o)});
-  return {tipo:t,marca:m,kind:/schem/.test(n)?'schema':/manual|istruz|uso e manut/.test(n)?'manuale':'altro'};
+  var kind='';db.cfg.docCats.forEach(function(c){var st=c.name.toLowerCase().replace(/[aeio]$/,'');if(!kind&&c.id!=='altro'&&st.length>=4&&n.indexOf(st)>=0)kind=c.id});
+  return {tipo:t,marca:m,kind:kind||'altro'};
 }
 async function addFiles(files,mode,pk){
   var n=0,auto=0;
@@ -2241,7 +2265,7 @@ async function addFiles(files,mode,pk){
     if(isImg){blob=await imgShrink(f,2200,.85);mime='image/jpeg'}
     var id=rid();
     try{await fPut({id:id,name:f.name,mime:mime,blob:blob})}catch(e){msg('Non riesco a salvare «'+f.name+'»: spazio insufficiente o archivio non disponibile');continue}
-    var t=autoTag(f.name),m={id:id,name:f.name,mime:mime,size:blob.size,kind:t.kind,tipo:[],marca:[],mod:[],plants:[],added:iso(new Date())};
+    var t=autoTag(f.name),m={id:id,name:f.name,mime:mime,size:blob.size,kind:(document.getElementById('dcup').value||t.kind),tipo:[],marca:[],mod:[],plants:[],added:iso(new Date())};
     if(mode==='plant')m.plants=[pk];else{m.tipo=t.tipo;m.marca=t.marca;if(t.tipo.length||t.marca.length)auto++}
     db.docs.push(m);n++;
   }
@@ -2280,15 +2304,16 @@ function plantCleanup(p){
 /* ---- deposito (elenco e modifica) ---- */
 var dropen={};
 function drender(){
+  dcRender();
   var fl=document.getElementById('dflt').value,to=optsOf('tipo'),h='',nn=db.docs.filter(isNewDoc).length;
-  var L=db.docs.filter(function(d){return fl!=='new'||isNewDoc(d)}).slice().sort(function(a,b){return (isNewDoc(b)?1:0)-(isNewDoc(a)?1:0)||(a.name||'').localeCompare(b.name||'','it')});
+  var L=db.docs.filter(function(d){return fl==='all'||(fl==='new'?isNewDoc(d):d.kind===fl)}).slice().sort(function(a,b){return (isNewDoc(b)?1:0)-(isNewDoc(a)?1:0)||(a.name||'').localeCompare(b.name||'','it')});
   document.getElementById('dst').textContent=db.docs.length+' documenti · '+nn+' da smistare';
   document.getElementById('dl-marca').innerHTML=optsOf('marca').map(function(o){return '<option value="'+esc(o)+'">'}).join('');
   L.forEach(function(d){
     var tags=[].concat(d.tipo||[],d.marca||[],d.mod||[]);
     h+='<details class="zrow" data-di="'+esc(d.id)+'"'+(dropen[d.id]?' open':'')+'><summary>'+(isNewDoc(d)?'⚠ ':'📄 ')+esc(d.name)+'</summary><div class="fe">'+
       '<div class="help">'+kindLab(d.kind)+(d.size?' · '+mbT(d.size):'')+' · '+(tags.length?esc(tags.join(', ')):((d.plants||[]).length?'allegato a '+d.plants.length+' impianto/i':'da smistare'))+' · visibile in '+db.imp.filter(function(p){return docMatch(d,p)}).length+' impianti</div>'+
-      '<label class="f">Tipo di documento<select data-dk>'+['manuale','schema','altro'].map(function(k){return '<option value="'+k+'"'+(d.kind===k?' selected':'')+'>'+kindLab(k)+'</option>'}).join('')+'</select></label>'+
+      '<label class="f">Tipo di documento<select data-dk>'+db.cfg.docCats.map(function(c){return '<option value="'+esc(c.id)+'"'+(d.kind===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'+
       (to.length?'<div class="f">Per gli impianti di tipo (nessuno = non filtrare)</div><div class="seg">'+to.map(function(o){return '<label class="chk k"><input type="checkbox" data-dt="'+esc(o)+'"'+((d.tipo||[]).indexOf(o)>=0?' checked':'')+'> '+esc(o)+'</label>'}).join('')+'</div>':'')+
       '<label class="f">Marca (separate da virgola)<input data-dm list="dl-marca" value="'+esc((d.marca||[]).join(', '))+'"></label>'+
       '<label class="f">Modello (separati da virgola)<input data-dmo value="'+esc((d.mod||[]).join(', '))+'"></label>'+
@@ -2422,8 +2447,9 @@ function catSearch(q,sec,secs){
   });
 }
 function catHtml(it,btn){
+  var ph=db.cfg.catPh[it.t[0]||'Senza sezione']?'<img class="cph" data-cph="'+esc(it.c)+'" alt="Foto">':'';
   var attrs=it.a.map(function(x){return '<div><span class="mute">'+esc(x[0])+':</span> '+esc(x[1])+'</div>'}).join('');
-  return '<div class="cc"><div><b>'+esc(it.c)+'</b><span class="help"> · pagina '+it.p+' del catalogo</span></div>'+(it.t[1]?'<div>'+esc(it.t[1])+'</div>':'')+(it.d?'<div>'+esc(it.d)+'</div>':'')+attrs+(it.t[2]?'<div class="help">'+esc(it.t[2])+'</div>':'')+'<div class="help">'+esc(it.t[0]||'')+'</div>'+(btn?'<button class="pri" data-cadd="'+esc(it.c)+'">+ Aggiungi all’impianto</button>':'')+'</div>';
+  return '<div class="cc">'+ph+'<div><b>'+esc(it.c)+'</b><span class="help"> · pagina '+it.p+' del catalogo</span></div>'+(it.t[1]?'<div>'+esc(it.t[1])+'</div>':'')+(it.d?'<div>'+esc(it.d)+'</div>':'')+attrs+(it.t[2]?'<div class="help">'+esc(it.t[2])+'</div>':'')+'<div class="help">'+esc(it.t[0]||'')+'</div>'+(btn?'<button class="pri" data-cadd="'+esc(it.c)+'">+ Aggiungi all’impianto</button>':'')+'</div>';
 }
 function catList(R,lim,btn){
   var h=R.slice(0,lim).map(function(it){return catHtml(it,btn)}).join('');
@@ -2433,7 +2459,7 @@ function catList(R,lim,btn){
 /* pannello di consultazione (pagina Impianti) */
 var cLim=40;
 function cRender(){
-  document.getElementById('cres').innerHTML=catList(catSearch(document.getElementById('cq').value,document.getElementById('csec').value),cLim,false);
+  document.getElementById('cres').innerHTML=catList(catSearch(document.getElementById('cq').value,document.getElementById('csec').value),cLim,false);cphLoad();
 }
 document.getElementById('cq').oninput=function(){cLim=40;cRender()};
 document.getElementById('csec').onchange=function(){cLim=40;cRender()};
@@ -2445,7 +2471,7 @@ function cpSecs(){
   return (db.cfg.tipoSec||{})[p.tipo]||null;
 }
 function cpRender(){
-  document.getElementById('cpr').innerHTML=catList(catSearch(document.getElementById('cpq').value,document.getElementById('cpsec').value,cpSecs()),cpLim,true);
+  document.getElementById('cpr').innerHTML=catList(catSearch(document.getElementById('cpq').value,document.getElementById('cpsec').value,cpSecs()),cpLim,true);cphLoad();
 }
 function cpOpen(){
   var p=pK(curP);if(!p)return;
@@ -2474,7 +2500,7 @@ function compCard(p){
   var h='';
   (p.comp||[]).forEach(function(x,i){
     var it=x.c?CATM[x.c]:null;
-    h+='<div class="comp" data-ci="'+i+'"><div class="doci"><span>'+(it?'<b>'+esc(x.c)+'</b> '+esc(it.t[1]||''):(x.c?'<b>'+esc(x.c)+'</b> (non nel catalogo)':'<input data-ct placeholder="Nome del componente" value="'+esc(x.t||'')+'">'))+(it&&it.d?'<small>'+esc(it.d)+'</small>':'')+(x.auto?'<small>collegato dal campo «'+esc(x.auto)+'»</small>':'')+'</span><button data-cdel="'+i+'" aria-label="Rimuovi" style="color:var(--warn);min-width:44px;padding:0">✕</button></div>'+
+    h+='<div class="comp" data-ci="'+i+'"><div class="doci"><span>'+(it&&db.cfg.catPh[it.t[0]||'Senza sezione']?'<img class="cph sm" data-cph="'+esc(x.c)+'" alt="">':'')+(it?'<b>'+esc(x.c)+'</b> '+esc(it.t[1]||''):(x.c?'<b>'+esc(x.c)+'</b> (non nel catalogo)':'<input data-ct placeholder="Nome del componente" value="'+esc(x.t||'')+'">'))+(it&&it.d?'<small>'+esc(it.d)+'</small>':'')+(x.auto?'<small>collegato dal campo «'+esc(x.auto)+'»</small>':'')+'</span><button data-cdel="'+i+'" aria-label="Rimuovi" style="color:var(--warn);min-width:44px;padding:0">✕</button></div>'+
       '<div class="g2" style="margin:4px 0 0"><label class="f">Quantità<input data-cq inputmode="numeric" value="'+esc(x.q||1)+'"></label><label class="f">Nota<input data-cn value="'+esc(x.n||'')+'"></label></div>'+
       (it?'<details class="zrow"><summary>Caratteristiche</summary><div class="fe">'+catHtml(it,false)+'</div></details>':'')+'</div>';
   });
@@ -2553,7 +2579,7 @@ function spOpen(key,id){
   if(id==='sp-tipologia')tsInit();
   if(id==='sp-esporta'||id==='sp-giorno')xsync();
   if(id==='sp-deposito')drender();
-  if(id==='sp-catalogo')cRender();
+  if(id==='sp-catalogo'){cRender();cfRender()}
   if(id==='sp-schede'){fedIdx=null;fedit()}
   if(id==='sp-aspetto')syncSet();
   if(id==='sp-pin')pinSt();
@@ -2671,11 +2697,129 @@ async function dayPdfShare(){
 document.getElementById('dpdf').onclick=dayPdfSave;
 document.getElementById('dpdf2').onclick=dayPdfSave;
 document.getElementById('dpdfs').onclick=dayPdfShare;
+var CATPH={"Guide":[4,20],"Bride per ancoraggio":[3,9],"Staffe per guide":[4,18],"Tasselli per staffe":[5,8],"Oliatori":[5,11],"Raccoglitori olio":[4,15],"Brugg - funi":[10,23],"Catene compensazione":[5,18],"Tiranti ad occhiolo":[4,10],"Capifune":[2,2],"Sblocco tirante":[2,5],"Molle per fossa":[8,27],"Pattini cabina":[29,75],"Pattini contrappeso":[10,40],"Rulli arcata":[2,5],"Pattini portine":[6,17],"Rotelle per porte":[28,70],"Porte - accessori":[22,48],"Cinghie":[11,26],"Sematic - ricambi":[11,17],"Monitor - ricambi":[19,55],"Molle per porte":[13,27],"Chiudiporta":[3,5],"Thiess - chiudiporta":[12,22],"Automatismo porte":[1,2],"Sospensioni porta":[7,16],"Puntone mobile":[1,3],"Pulegge cieche":[2,8],"Pulegge di trazione":[5,8],"R1 – limitatori velocità":[6,13],"LK – limitatori velocità":[3,8],"Tenditori per limitatori":[4,11],"Paracadute":[1,6],"Supporti pattini":[5,33],"Cerniere porte":[25,65],"Tamponi in gomma":[12,17],"Antivibranti in gomma":[12,34],"Tamponi abbinamento":[5,12],"Guarnizioni per freni":[5,8],"Olio":[4,18],"Grasso":[14,30],"Oleodinamica":[29,60],"Hydronic - idraulica":[7,13],"Moris - idraulica":[9,22],"Omar - idraulica":[12,32],"Tulfer":[2,7],"Valvole idrauliche a sfera":[10,20],"Montanari - argani":[3,8],"Gebauer & Griller - cavi":[6,14],"Cavi flessibili tondi":[1,2],"Cavi unipolari, multipolari":[1,1],"Cavi schermati":[1,1],"Fissacavi":[10,31],"Morsettiere":[6,12],"Contatti porte":[40,112],"Interruttori a chiave":[5,6],"Magnetotermici":[1,4],"Differenziali":[2,7],"Interruttori differenziali":[8,21],"Quadretto di distribuzione":[2,6],"Fusibili":[3,7],"Componenti elettrici vari":[15,27],"Schede elettroniche":[8,33],"Sms - dispositivi":[7,28],"Batterie":[10,18],"Box A3 Test - Sms":[1,6],"Inverter":[3,7],"Canaline di distribuzione":[37,48],"Trasformatori":[4,14],"Raddrizzatori":[5,12],"Alimentatori ricaricabili":[4,10],"Suonerie elettroniche":[8,19],"Plafoniere":[9,19],"Faretti Led":[10,21],"Lampade emergenza":[16,28],"Lampadine pulsantiere":[27,58],"Telesoccorso":[17,41],"Interfaccia GSM":[35,92],"Pesacarichi":[5,14],"Segnalatori cabina al piano":[2,6],"Pulsantiere manutenzione":[7,24],"Interruttori stop":[1,3],"Fotocellule":[8,20],"Barriere di sicurezza":[14,56],"Interruttori Kaba":[2,5],"Interruttori fine corsa":[30,118],"Commutatori di piano":[11,26],"Staffe per commutatori":[6,11],"Microcontatti":[14,33],"Sensori magnetici":[18,45],"Magneti":[12,23],"Relè di protezione":[6,22],"Termostati":[6,13],"Relè":[14,26],"Temporizzatori":[5,19],"Serrature porta":[104,248],"Blocco portine":[4,8],"Chiavi emergenza":[16,23],"Elettromagneti pattini":[1,5],"Pattini retrattili":[7,28],"Livellatore idraulico":[5,10],"Selettori rotativi":[5,15],"Scalette fossa":[4,16],"Grembiuli":[3,7],"Parapetti":[4,13],"Protezioni vano":[3,10],"Protezioni individuali":[1,5],"Cassette chiavi-documenti":[7,14],"Targhe istruzioni e avvisi":[43,148],"Pulsantiere Dmg":[16,43],"Display":[40,87],"Otis - Pulsanti":[2,8],"Strumenti e attrezzature":[7,25],"Attrezzature":[6,12]};
+
+/* ---------- FOTO DEL CATALOGO (scaricate a sezioni) ---------- */
+function kbT(kb){return kb>=1024?(kb/1024).toFixed(1).replace('.',',')+' MB':kb+' KB'}
+function cpGetRec(sec){return idbTx('readonly',function(s){return s.get(sec)},'catphotos')}
+function cpPutRec(rec){return idbTx('readwrite',function(s){return s.put(rec)},'catphotos')}
+function cpDelRec(sec){return idbTx('readwrite',function(s){return s.delete(sec)},'catphotos')}
+var cphMem={};
+function cphRec(sec){
+  if(!db.cfg.catPh[sec])return Promise.resolve(null);
+  if(!cphMem[sec])cphMem[sec]=cpGetRec(sec).then(function(r){return r||null}).catch(function(){return null});
+  return cphMem[sec];
+}
+function cphLoad(){
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-cph]'),function(im){
+    if(im.getAttribute('src'))return;
+    var code=im.getAttribute('data-cph'),it=CATM[code];if(!it)return;
+    cphRec(it.t[0]||'Senza sezione').then(function(r){if(r&&r.m[code]&&r.p[r.m[code]])im.src='data:image/jpeg;base64,'+r.p[r.m[code]]});
+  });
+}
+document.addEventListener('click',function(e){var im=e.target.closest&&e.target.closest('img.cph');if(im)im.classList.toggle('big')});
+function cfRender(){
+  var q=(document.getElementById('cfq').value||'').toLowerCase(),h='',have=0,bytes=0,keep=cfSel();
+  CATSEC.forEach(function(s){
+    var m=CATPH[s];if(!m)return;
+    var st=db.cfg.catPh[s];if(st){have++;bytes+=st.kb}
+    if(q&&s.toLowerCase().indexOf(q)<0)return;
+    h+='<label class="chk k cfr"><input type="checkbox" data-cfs="'+esc(s)+'"'+(keep.indexOf(s)>=0?' checked':'')+'> <span>'+esc(s)+'<small>'+m[0]+' foto · '+kbT(m[1])+(st?' · ✓ sul telefono':'')+'</small></span></label>';
+  });
+  document.getElementById('cfl').innerHTML=h||'<div class="help">Nessuna sezione.</div>';
+  document.getElementById('cfst').textContent=have?('Sul telefono: '+have+(have===1?' sezione':' sezioni')+' · circa '+kbT(bytes)):'Nessuna foto sul telefono.';
+}
+var cfPick=[];
+function cfSel(){return cfPick}
+document.getElementById('cfl').addEventListener('change',function(e){
+  var s=e.target.getAttribute('data-cfs');if(s===null)return;
+  var i=cfPick.indexOf(s);if(e.target.checked&&i<0)cfPick.push(s);if(!e.target.checked&&i>=0)cfPick.splice(i,1);
+  document.getElementById('cfsel').textContent=cfPick.length?cfPick.length+' selezionate':'';
+});
+document.getElementById('cfq').oninput=cfRender;
+document.getElementById('cfall').onclick=function(){cfPick=Object.keys(CATPH);cfRender();document.getElementById('cfsel').textContent=cfPick.length+' selezionate'};
+document.getElementById('cfnone').onclick=function(){cfPick=[];cfRender();document.getElementById('cfsel').textContent=''};
+document.getElementById('cftip').onclick=function(){
+  var u={};Object.keys(db.cfg.tipoSec||{}).forEach(function(t){(db.cfg.tipoSec[t]||[]).forEach(function(s){if(CATPH[s])u[s]=1})});
+  cfPick=Object.keys(u);cfRender();document.getElementById('cfsel').textContent=cfPick.length?cfPick.length+' selezionate (quelle delle tipologie)':'Nessuna sezione scelta per le tipologie';
+};
+document.getElementById('cfdl').onclick=async function(){
+  var sel=cfPick.filter(function(s){return CATPH[s]&&!db.cfg.catPh[s]});
+  if(!cfPick.length){msg('Scegli prima le sezioni');return}
+  if(!sel.length){msg('Le sezioni scelte sono già sul telefono');return}
+  var tot=sel.reduce(function(a,s){return a+CATPH[s][1]},0);
+  if(!confirm('Scarico le foto di '+sel.length+(sel.length===1?' sezione':' sezioni')+' (circa '+kbT(tot)+' sul telefono). Serve internet. Procedo?'))return;
+  var st=document.getElementById('cfst');st.textContent='Scarico il file delle foto…';
+  var data;
+  try{var r=await fetch('catalogo-foto.json');if(!r.ok)throw new Error('x');data=await r.json()}
+  catch(e){st.textContent='File delle foto non trovato o niente internet. Serve l’app installata dal sito, con il file catalogo-foto.json caricato insieme agli altri.';return}
+  var n=0;
+  for(var i=0;i<sel.length;i++){
+    var s=sel[i],rec=data.S[s];if(!rec)continue;st.textContent='Salvo '+(i+1)+' di '+sel.length+'…';
+    try{await cpPutRec({sec:s,p:rec.p,m:rec.m});db.cfg.catPh[s]={n:Object.keys(rec.p).length,kb:CATPH[s][1],d:iso(new Date())};delete cphMem[s];n++}
+    catch(e){st.textContent='Spazio insufficiente sul telefono: ne ho salvate '+n+'.';break}
+  }
+  persistStore();save();cfPick=[];document.getElementById('cfsel').textContent='';cfRender();cRender();msg(n+(n===1?' sezione salvata':' sezioni salvate'));
+};
+async function cfDelete(list){
+  var sel=list.filter(function(s){return db.cfg.catPh[s]});
+  if(!sel.length){msg('Non ci sono foto da eliminare tra quelle scelte');return}
+  var kb=sel.reduce(function(a,s){return a+db.cfg.catPh[s].kb},0);
+  if(!confirm('Eliminare dal telefono le foto di '+sel.length+(sel.length===1?' sezione':' sezioni')+' e liberare circa '+kbT(kb)+'? Le potrai riscaricare quando vuoi.'))return;
+  for(var i=0;i<sel.length;i++){try{await cpDelRec(sel[i])}catch(e){}delete db.cfg.catPh[sel[i]];delete cphMem[sel[i]]}
+  save();cfPick=[];document.getElementById('cfsel').textContent='';cfRender();cRender();
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-cph]'),function(im){im.removeAttribute('src')});msg('Spazio liberato: circa '+kbT(kb));
+}
+document.getElementById('cfrm').onclick=function(){cfDelete(cfPick)};
+document.getElementById('cfrmall').onclick=function(){cfDelete(Object.keys(db.cfg.catPh))};
+function cfSync(){
+  idbTx('readonly',function(s){return s.getAllKeys()},'catphotos').then(function(keys){
+    var ch=false;Object.keys(db.cfg.catPh).forEach(function(s){if(keys.indexOf(s)<0){delete db.cfg.catPh[s];ch=true}});
+    if(ch)save();cfRender();
+  }).catch(function(){db.cfg.catPh={};cfRender()});
+}
+
+/* ---------- CATEGORIE DEL DEPOSITO ---------- */
+function dcRender(){
+  var C=db.cfg.docCats,h='',o='<option value="">Automatica (dal nome del file)</option>',ch='',fl=document.getElementById('dflt').value||'all';
+  C.forEach(function(c){
+    h+='<div class="g2" style="margin:0;grid-template-columns:1fr auto"><input data-dcn="'+esc(c.id)+'" value="'+esc(c.name)+'" aria-label="Nome categoria">'+(c.id==='altro'?'<span class="help" style="align-self:center">fissa</span>':'<button data-dcx="'+esc(c.id)+'" style="color:var(--warn);min-width:44px;padding:0">✕</button>')+'</div>';
+    o+='<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>';
+  });
+  document.getElementById('dcl').innerHTML=h;
+  var up=document.getElementById('dcup'),cur=up.value;up.innerHTML=o;up.value=cur;
+  var ds=document.getElementById('dflt'),cnt={};db.docs.forEach(function(d){cnt[d.kind]=(cnt[d.kind]||0)+1});
+  var opts='<option value="all">Tutti</option><option value="new">Da smistare</option>'+C.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('');
+  ds.innerHTML=opts;ds.value=fl;if(ds.value!==fl)ds.value='all';fl=ds.value;
+  ch='<button class="chip'+(fl==='all'?' on':'')+'" data-dc="all">Tutti '+db.docs.length+'</button>';
+  C.forEach(function(c){ch+='<button class="chip'+(fl===c.id?' on':'')+'" data-dc="'+esc(c.id)+'">'+esc(c.name)+' '+(cnt[c.id]||0)+'</button>'});
+  var nn=db.docs.filter(isNewDoc).length;
+  ch+='<button class="chip a'+(fl==='new'?' on':'')+'" data-dc="new">⚠ Da smistare '+nn+'</button>';
+  document.getElementById('dchips').innerHTML=ch;
+}
+document.getElementById('dchips').addEventListener('click',function(e){var c=e.target.closest('[data-dc]');if(!c)return;document.getElementById('dflt').value=c.getAttribute('data-dc');drender()});
+document.getElementById('dcl').addEventListener('change',function(e){
+  var id=e.target.getAttribute('data-dcn');if(id===null)return;
+  var c=db.cfg.docCats.filter(function(x){return x.id===id})[0];if(c){c.name=e.target.value.trim()||c.name;save();drender()}
+});
+document.getElementById('dcl').addEventListener('click',function(e){
+  var id=e.target.getAttribute('data-dcx');if(!id)return;
+  var c=db.cfg.docCats.filter(function(x){return x.id===id})[0];
+  if(c&&confirm('Eliminare la categoria «'+c.name+'»? I suoi documenti passano in «Altro».')){
+    db.docs.forEach(function(d){if(d.kind===id)d.kind='altro'});db.cfg.docCats=db.cfg.docCats.filter(function(x){return x.id!==id});
+    if(document.getElementById('dflt').value===id)document.getElementById('dflt').value='all';save();drender();
+  }
+});
+document.getElementById('dcadd').onclick=function(){
+  var i=document.getElementById('dcnew'),n=i.value.trim();if(!n){msg('Scrivi il nome della categoria');return}
+  if(db.cfg.docCats.some(function(c){return c.name.toLowerCase()===n.toLowerCase()})){msg('Esiste già una categoria con questo nome');return}
+  db.cfg.docCats.splice(db.cfg.docCats.length-1,0,{id:'c'+Date.now().toString(36),name:n});i.value='';save();drender();
+};
 load(iso(new Date()));
 xsync();
 zinit();
 drender();
-catInit();
+catInit();cfSync();
 notifyOpen();
 </script>
 </body>
