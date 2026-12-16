@@ -176,6 +176,8 @@ input.tpi{cursor:pointer}
 img.cph:not([src]){display:none}
 .cc::after{content:'';display:block;clear:both}
 .cfr small{display:block;color:var(--mute)}
+.rule{border:1px solid var(--line);padding:8px;display:grid;gap:8px}
+.seg button small{opacity:.8}
 @media print{.topbar,.ov{display:none}body{background:#fff;color:#000}.tabs,#tg,.nav,.acts,.del,#add,.msg,.hist,#offbox,.chk{display:none}.row,.head,.foot,.sum,.dt{break-inside:avoid;border-color:#000}}
 
 [hidden]{display:none!important}
@@ -336,7 +338,8 @@ html,body{overscroll-behavior-y:none}
     </div>
   </div></div>
 <div class="sp" id="sp-schede" data-ic="🛗" data-t="Schede degli impianti" data-d="Campi, ordine, tipologie" data-g="Impianti" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Schede degli impianti</b></div><div class="dbody">
-    <div class="help">Rinomina i campi, cambia il tipo, aggiungine di nuovi o rimuovi quelli che non usi. Per i componenti che cambiano con la tipologia dell’impianto: aggiungi un campo e scegli per quali tipi mostrarlo. Per i campi “Scelta” scrivi le voci del menu, una per riga.</div>
+    <div class="help">Qui decidi quali informazioni ha la scheda di un impianto, in quale reparto stanno e quando una voce non serve. Tocca un campo per modificarlo.</div>
+    <button id="repbtn">🗂️ Gestisci i reparti (Generale, Tecnica, Accessori…)</button>
     <div id="fed" style="display:grid;gap:10px"></div>
     <button id="fadd" class="pri">+ Aggiungi campo</button>
   </div></div>
@@ -945,7 +948,7 @@ document.getElementById('isum').addEventListener('click',function(e){var c=e.tar
 document.getElementById('izn').onchange=irender;
 document.getElementById('igz').onchange=function(e){db.cfg.grp=e.target.checked;save();irender()};
 function openP(k,u){
-  var p0=pK(k);curP=k;unl=!!u;edt=false;edSnap=p0?JSON.parse(JSON.stringify(p0)):null;newP=false;if(!scLayer){scLayer=true;lpush(SCL)}
+  repCur=null;var p0=pK(k);curP=k;unl=!!u;edt=false;edSnap=p0?JSON.parse(JSON.stringify(p0)):null;newP=false;if(!scLayer){scLayer=true;lpush(SCL)}
   document.getElementById('imp-list').hidden=true;document.getElementById('imp-sch').hidden=false;pscheda();window.scrollTo(0,0);
 }
 function closeP(g){phReset();if(scLayer){scLayer=false;if(!g)lpop(SCL)}curP=null;unl=false;edt=false;edSnap=null;newP=false;document.getElementById('imp-sch').hidden=true;document.getElementById('imp-list').hidden=false;dlrender();irender();window.scrollTo(0,0)}
@@ -991,9 +994,7 @@ function pscheda(){
     sh+='<div><span>'+it(o.x.d)+' · '+stLab(o.x.t)+(o.x.n?' · '+esc(o.x.n):'')+'</span><button data-act="delst" data-j="'+o.j+'" aria-label="Elimina intervento">✕</button></div>';
   });
   h+='<div class="card"><h3>Storico interventi</h3><div class="stl">'+(sh||'<div style="color:var(--mute)">Nessun intervento registrato.</div>')+'</div></div>';
-  h+='<div class="card"><h3>Dati dell’impianto</h3>'+tipoSel(p)+'<div class="g2" style="margin:0">';
-  db.cfg.fields.forEach(function(F){if(F.key==='tipo'&&optsOf('tipo').length)return;if(!fieldShown(F,p))return;h+=fieldHtml(F,p)});
-  h+='</div></div>';
+  h+='<div class="card"><h3>Dati dell’impianto</h3>'+tipoSel(p)+repSel(p)+'<div class="g2" style="margin:0">'+repFields(p)+'</div></div>';
   if(canE())h+='<button data-act="del" style="width:100%;margin-top:10px;color:var(--warn)">Elimina impianto</button>';
   document.getElementById('imp-sch').innerHTML=h;
   arender();phLoad();cphLoad();
@@ -1016,6 +1017,7 @@ SCH.addEventListener('input',function(e){
 });
 SCH.addEventListener('change',function(e){
   var f=e.target.getAttribute('data-f'),p=pK(curP);
+  if(f&&p&&db.cfg.fields.some(function(F){return (F.hide||[]).some(function(r){return r.k===f})})){save();pscheda();return}
   if(f&&p){var ad=autoLinkComps(p);if(ad.length){save();var ce=document.getElementById('compcard');if(ce)ce.outerHTML=compCard(p);msg('Collegato dal catalogo: '+ad.join(', '))}}
   if(e.target.hasAttribute('data-sg')&&p){sgToggle(p,e.target.getAttribute('data-sg'),e.target.checked);return}
   if(f==='ol'||f==='oc'||f==='on'||f==='sl')pscheda();
@@ -1023,6 +1025,7 @@ SCH.addEventListener('change',function(e){
 });
 SCH.addEventListener('click',function(e){
   var cdl=e.target.closest('[data-cdel]');if(cdl){var pc=pK(curP),ci=+cdl.getAttribute('data-cdel');if(pc&&confirm('Rimuovere questo componente dall’impianto?')){pc.comp.splice(ci,1);save();pscheda()}return}
+  var rb=e.target.closest('[data-rep]');if(rb){repCur=rb.getAttribute('data-rep');pscheda();return}
   var im=e.target.closest('img[data-ph]');if(im){phOpen(im.getAttribute('data-ph'),im.getAttribute('data-sgid'));return}
   var ty=e.target.closest('[data-ty]');if(ty){var pt=pK(curP);if(pt&&canE()){var tv=ty.getAttribute('data-ty');pt.tipo=(pt.tipo===tv)?'':tv;if(!(edt&&db.cfg.conf!=='del'))save();pscheda()}return}
   var dop=e.target.closest('[data-dopen]');if(dop){docOpen(dop.getAttribute('data-dopen'));return}
@@ -1137,7 +1140,13 @@ function normCfg(){
   c.fields.forEach(function(F){if(!Array.isArray(F.opts))F.opts=[];if(F.lock===undefined)F.lock=['id','ind','cap','citta','prov','matr'].indexOf(F.key)>=0});
   c.warn=Math.max(0,Math.round(num(c.warn===undefined||c.warn===''?30:c.warn)));
   c.sem=Math.max(1,Math.round(num(c.sem===undefined||c.sem===''?6:c.sem)));
-  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.tipoSec=c.tipoSec||{};c.catPh=c.catPh||{};if(!Array.isArray(c.docCats)||!c.docCats.length)c.docCats=[{id:'manuale',name:'Manuali'},{id:'schema',name:'Schemi'},{id:'altro',name:'Altro'}];if(!c.docCats.some(function(x){return x.id==='altro'}))c.docCats.push({id:'altro',name:'Altro'});c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
+  if(c.zv!==2){if(!c.zr||num(c.zr)===2)c.zr=1;c.zv=2}c.tipoSec=c.tipoSec||{};
+  if(!Array.isArray(c.reps)||!c.reps.length)c.reps=[{id:'gen',name:'Generale'},{id:'tec',name:'Tecnica'},{id:'acc',name:'Accessori'}];
+  var DR={id:'gen',ind:'gen',scala:'gen',cap:'gen',citta:'gen',prov:'gen',matr:'gen',tipo:'gen',ente:'gen',note:'gen',marca:'tec',mod:'tec',porte:'tec',man:'tec',port:'tec',pers:'tec',ferm:'tec',nporte:'tec',mat:'tec'};
+  c.fields.forEach(function(F){
+    if(!c.reps.some(function(r){return r.id===F.rep}))F.rep=(DR[F.key]&&c.reps.some(function(r){return r.id===DR[F.key]}))?DR[F.key]:(c.reps.some(function(r){return r.id==='tec'})?'tec':c.reps[0].id);
+    if(!Array.isArray(F.hide))F.hide=[];
+  });c.catPh=c.catPh||{};if(!Array.isArray(c.docCats)||!c.docCats.length)c.docCats=[{id:'manuale',name:'Manuali'},{id:'schema',name:'Schemi'},{id:'altro',name:'Altro'}];if(!c.docCats.some(function(x){return x.id==='altro'}))c.docCats.push({id:'altro',name:'Altro'});c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
   var AD={scad:{on:true,imp:'h'},prox:{on:true,imp:'m'},sgn:{on:true,imp:'m'},doc:{on:true,imp:'l'},zona:{on:true,imp:'l'},bk:{on:true,imp:'m'}};
   c.al=c.al||{};c.al.types=c.al.types||{};Object.keys(AD).forEach(function(k){c.al.types[k]=Object.assign({},AD[k],c.al.types[k])});
   if(!c.al.min)c.al.min='l';c.al.bkDays=Math.max(1,Math.round(num(c.al.bkDays)||7));c.al.snooze=c.al.snooze||{};if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
@@ -2226,7 +2235,8 @@ function fieldByKey(k){return db.cfg.fields.filter(function(F){return F.key===k}
 function optsOf(k){var F=fieldByKey(k);return F?F.opts:[]}
 function fieldShown(F,p){
   if(F.key==='id'||F.key==='ind'||F.key==='scala'||F.key==='tipo')return true;
-  var t=F.tipi;if(!t||!t.length)return true;var v=String(p.tipo||'');return !v||t.indexOf(v)>=0;
+  if(F.hide&&F.hide.some(function(r){var v=String(p[r.k]==null?'':p[r.k]).trim().toLowerCase();return !!v&&(r.v||[]).some(function(x){return String(x).trim().toLowerCase()===v})}))return false;
+  var t=F.tipi;if(!t||!t.length)return true;var v2=String(p.tipo||'');return !v2||t.indexOf(v2)>=0;
 }
 function tipoSel(p){
   var to=optsOf('tipo');if(!to.length)return '';
@@ -2580,7 +2590,7 @@ function spOpen(key,id){
   if(id==='sp-esporta'||id==='sp-giorno')xsync();
   if(id==='sp-deposito')drender();
   if(id==='sp-catalogo'){cRender();cfRender()}
-  if(id==='sp-schede'){fedIdx=null;fedit()}
+  if(id==='sp-schede'){fedIdx=null;fedMode='list';fedit()}
   if(id==='sp-aspetto')syncSet();
   if(id==='sp-pin')pinSt();
   window.scrollTo(0,0);
@@ -2591,31 +2601,73 @@ document.addEventListener('click',function(e){
 });
 spMenu('more');spMenu('arc');
 
-/* ---------- ELENCO CAMPI DELLE SCHEDE: lista + dettaglio ---------- */
-var fedIdx=null,FED=document.getElementById('fed');
+
+/* ---------- REPARTI E REGOLE DELLE SCHEDE ---------- */
+var repCur=null;
+function repInit(){var R=db.cfg.reps;if(!repCur||!R.some(function(r){return r.id===repCur}))repCur=R[0].id}
+function repShownFields(p,rep){return db.cfg.fields.filter(function(F){return F.rep===rep&&fieldShown(F,p)&&!(F.key==='tipo'&&optsOf('tipo').length)})}
+function repSel(p){
+  repInit();var R=db.cfg.reps;if(R.length<2)return '';
+  return '<div class="seg" role="tablist">'+R.map(function(r){return '<button data-rep="'+esc(r.id)+'"'+(r.id===repCur?' class="on"':'')+'>'+esc(r.name)+' <small>'+repShownFields(p,r.id).length+'</small></button>'}).join('')+'</div>';
+}
+function repFields(p){
+  repInit();var h='';
+  repShownFields(p,repCur).forEach(function(F){h+=fieldHtml(F,p)});
+  return h||'<div class="help" style="grid-column:1/-1">Nessun campo in questo reparto per questo tipo di impianto.</div>';
+}
+
+/* ---------- EDITOR DEI CAMPI: reparti, lista, dettaglio, regole ---------- */
+var fedIdx=null,fedMode='list',FED=document.getElementById('fed');
+function hideUI(F){
+  var chs=db.cfg.fields.filter(function(G){return G!==F&&G.type==='choice'&&G.opts.length}),rules=F.hide||[],h='<div class="f">Nascondi questo campo quando…</div>';
+  if(!chs.length)return h+'<div class="help">Per usare le regole crea prima un campo di tipo «Scelta (menu)» con le sue voci (per esempio «Velocità»).</div>';
+  rules.forEach(function(r,i){
+    var G=chs.filter(function(c){return c.key===r.k})[0];
+    h+='<div class="rule" data-ri="'+i+'"><label class="f">Campo<select data-hk><option value="">— scegli —</option>'+chs.map(function(c){return '<option value="'+esc(c.key)+'"'+(c.key===r.k?' selected':'')+'>'+esc(c.label)+'</option>'}).join('')+'</select></label>'+
+      (G?'<div class="f">…vale uno di questi</div><div class="seg">'+G.opts.map(function(o){return '<label class="chk k"><input type="checkbox" data-hv="'+esc(o)+'"'+(r.v.indexOf(o)>=0?' checked':'')+'> '+esc(o)+'</label>'}).join('')+'</div>':'')+
+      '<button data-hrx style="color:var(--warn)">Rimuovi questa regola</button></div>';
+  });
+  return h+'<button data-hradd>+ Aggiungi regola</button><div class="help">Esempio: «Inverter» si nasconde quando «Velocità» è «Una velocità»; «Operatore porte» quando «Manovra» è «Manuale». I valori già scritti restano salvati.</div>';
+}
 function fedit(){
-  var L=db.cfg.fields,h='';
-  if(fedIdx!=null&&L[fedIdx]){
+  var L=db.cfg.fields,R=db.cfg.reps,h='';
+  if(fedMode==='rep'){
+    h='<button data-rb class="tg" style="margin:0">‹ Tutti i campi</button><div class="help">I reparti dividono le informazioni della scheda (per esempio Generale, Tecnica, Accessori). Con ↑ ↓ cambi l’ordine; eliminando un reparto i suoi campi passano al primo.</div>';
+    R.forEach(function(r,i){
+      h+='<div class="frow" data-rpi="'+i+'"><div class="fmv"><button data-rm="-1" aria-label="Sposta su"'+(i===0?' disabled':'')+'>↑</button><button data-rm="1" aria-label="Sposta giù"'+(i===R.length-1?' disabled':'')+'>↓</button></div><input data-rn value="'+esc(r.name)+'" aria-label="Nome reparto" style="flex:1"><button data-rx style="color:var(--warn);min-width:44px;padding:0"'+(R.length<2?' disabled':'')+'>✕</button></div>';
+    });
+    h+='<div class="g2" style="margin:0;grid-template-columns:1fr auto"><input id="rnew" placeholder="Nuovo reparto" aria-label="Nuovo reparto"><button data-radd class="pri">Aggiungi</button></div>';
+  }else if(fedIdx!=null&&L[fedIdx]){
     var F=L[fedIdx],fx=(F.key==='id'||F.key==='ind');
     h='<div class="fe" data-fi="'+fedIdx+'"><button data-fb class="tg" style="margin:0">‹ Tutti i campi</button>'+
       '<label class="f">Nome del campo<input data-fl value="'+esc(F.label)+'"></label>'+
+      '<label class="f">Reparto<select data-fr>'+R.map(function(r){return '<option value="'+esc(r.id)+'"'+(F.rep===r.id?' selected':'')+'>'+esc(r.name)+'</option>'}).join('')+'</select></label>'+
       '<label class="f">Tipo<select data-ft'+(fx?' disabled':'')+'>'+TYPES.map(function(T){return '<option value="'+T[0]+'"'+(F.type===T[0]?' selected':'')+'>'+T[1]+'</option>'}).join('')+'</select></label>'+
       (F.type==='choice'?'<label class="f">Scelte del menu (una per riga)<textarea data-fo rows="5">'+esc(F.opts.join('\n'))+'</textarea></label>':'')+
       '<label class="chk k"><input type="checkbox" data-flk'+(F.lock?' checked':'')+'> 🔒 Bloccato: si modifica solo dopo lo sblocco</label>'+tipiSel(F)+
-      (fx?'<div class="help">Campo fisso: non si può rimuovere.</div>':'<button data-fd style="color:var(--warn)">Rimuovi il campo</button>')+'</div>';
+      (fx?'':hideUI(F))+
+      (fx?'<div class="help">Campo fisso: non si può rimuovere né nascondere.</div>':'<button data-fd style="color:var(--warn)">Rimuovi il campo</button>')+'</div>';
   }else{
     fedIdx=null;
-    h='<div class="help">Tocca un campo per modificarlo. Con ↑ ↓ cambi l’ordine in cui compare nella scheda.</div>';
-    L.forEach(function(F,i){
-      var info=[(TYPES.filter(function(T){return T[0]===F.type})[0]||['','Testo'])[1]];
-      if(F.lock)info.push('🔒');if(F.tipi&&F.tipi.length)info.push('solo '+F.tipi.join(', '));
-      h+='<div class="frow" data-fi="'+i+'"><div class="fmv"><button data-fm="-1" aria-label="Sposta su"'+(i===0?' disabled':'')+'>↑</button><button data-fm="1" aria-label="Sposta giù"'+(i===L.length-1?' disabled':'')+'>↓</button></div><button class="fnm" data-fopen>'+esc(F.label)+'<small>'+esc(info.join(' · '))+'</small></button></div>';
+    h='<div class="help">Tocca un campo per modificarlo. Con ↑ ↓ cambi l’ordine dentro il reparto.</div>';
+    R.forEach(function(r){
+      var ix=[];L.forEach(function(F,i){if(F.rep===r.id)ix.push(i)});
+      h+='<div class="mg">'+esc(r.name)+' · '+ix.length+'</div>';
+      ix.forEach(function(i,n){
+        var F=L[i],info=[(TYPES.filter(function(T){return T[0]===F.type})[0]||['','Testo'])[1]];
+        if(F.lock)info.push('🔒');if(F.tipi&&F.tipi.length)info.push('solo '+F.tipi.join(', '));if(F.hide&&F.hide.length)info.push('con regole');
+        h+='<div class="frow" data-fi="'+i+'"><div class="fmv"><button data-fm="-1" aria-label="Sposta su"'+(n===0?' disabled':'')+'>↑</button><button data-fm="1" aria-label="Sposta giù"'+(n===ix.length-1?' disabled':'')+'>↓</button></div><button class="fnm" data-fopen>'+esc(F.label)+'<small>'+esc(info.join(' · '))+'</small></button></div>';
+      });
     });
   }
   document.getElementById('fed').innerHTML=h;
+  var list=(fedMode!=='rep'&&fedIdx==null);
+  document.getElementById('repbtn').hidden=!list;document.getElementById('fadd').hidden=!list;
 }
 FED.addEventListener('input',function(e){
-  var t=e.target,row=t.closest('.fe');if(!row)return;var F=db.cfg.fields[+row.getAttribute('data-fi')];if(!F)return;
+  var t=e.target;
+  if(t.hasAttribute('data-rn')){var r=db.cfg.reps[+t.closest('[data-rpi]').getAttribute('data-rpi')];if(r){r.name=t.value;save()}return}
+  var row=t.closest('.fe');if(!row)return;var F=db.cfg.fields[+row.getAttribute('data-fi')];if(!F)return;
   if(t.hasAttribute('data-fl'))F.label=t.value;
   if(t.hasAttribute('data-fo'))F.opts=t.value.split('\n').map(function(x){return x.trim()}).filter(Boolean);
   save();
@@ -2623,7 +2675,14 @@ FED.addEventListener('input',function(e){
 FED.addEventListener('change',function(e){
   var t=e.target,row=t.closest('.fe');if(!row)return;var F=db.cfg.fields[+row.getAttribute('data-fi')];if(!F)return;
   if(t.hasAttribute('data-flk')){F.lock=t.checked;save();return}
+  if(t.hasAttribute('data-fr')){F.rep=t.value;save();return}
   if(t.hasAttribute('data-fti')){var o=t.getAttribute('data-fti');F.tipi=F.tipi||[];var ix=F.tipi.indexOf(o);if(t.checked&&ix<0)F.tipi.push(o);if(!t.checked&&ix>=0)F.tipi.splice(ix,1);save();return}
+  var rl=t.closest('.rule');
+  if(rl){
+    var ru=(F.hide||[])[+rl.getAttribute('data-ri')];if(!ru)return;
+    if(t.hasAttribute('data-hk')){ru.k=t.value;ru.v=[];save();fedit();return}
+    if(t.hasAttribute('data-hv')){var v=t.getAttribute('data-hv'),k=ru.v.indexOf(v);if(t.checked&&k<0)ru.v.push(v);if(!t.checked&&k>=0)ru.v.splice(k,1);save();return}
+  }
   if(t.hasAttribute('data-ft')){
     F.type=t.value;
     if(F.type==='choice'&&!F.opts.length){var set={};db.imp.forEach(function(p){var v=String(p[F.key]||'').trim();if(v)set[v]=(set[v]||0)+1});F.opts=Object.keys(set).sort(function(a,b){return set[b]-set[a]}).slice(0,30)}
@@ -2631,15 +2690,34 @@ FED.addEventListener('change',function(e){
   }
 });
 FED.addEventListener('click',function(e){
-  var t=e.target;
-  if(t.hasAttribute('data-fb')){fedIdx=null;fedit();window.scrollTo(0,0);return}
-  if(t.hasAttribute('data-fd')){var F=db.cfg.fields[fedIdx];if(F&&confirm('Rimuovere il campo «'+F.label+'»? I valori già inseriti restano salvati ma non saranno più visibili nelle schede.')){db.cfg.fields.splice(fedIdx,1);fedIdx=null;save();fedit()}return}
-  var row=t.closest('.frow');if(!row)return;var i=+row.getAttribute('data-fi'),L=db.cfg.fields,m=t.closest('[data-fm]');
-  if(m){var j=i+ +m.getAttribute('data-fm');if(j>=0&&j<L.length){var x=L[i];L[i]=L[j];L[j]=x;save();fedit()}return}
-  if(t.closest('[data-fopen]')){fedIdx=i;fedit();window.scrollTo(0,0)}
+  var t=e.target,R=db.cfg.reps,L=db.cfg.fields;
+  if(t.hasAttribute('data-fb')||t.hasAttribute('data-rb')){fedIdx=null;fedMode='list';fedit();window.scrollTo(0,0);return}
+  if(t.hasAttribute('data-radd')){var n=(document.getElementById('rnew').value||'').trim();if(!n){msg('Scrivi il nome del reparto');return}R.push({id:'r'+Date.now().toString(36),name:n});save();fedit();return}
+  var rp=t.closest('[data-rpi]');
+  if(rp){
+    var i=+rp.getAttribute('data-rpi'),m=t.closest('[data-rm]');
+    if(m){var j=i+ +m.getAttribute('data-rm');if(j>=0&&j<R.length){var x=R[i];R[i]=R[j];R[j]=x;save();fedit()}return}
+    if(t.hasAttribute('data-rx')&&R.length>1&&confirm('Eliminare il reparto «'+R[i].name+'»? I suoi campi passano nel primo reparto.')){
+      var gone=R[i].id;R.splice(i,1);L.forEach(function(F){if(F.rep===gone)F.rep=R[0].id});if(repCur===gone)repCur=null;save();fedit();
+    }
+    return;
+  }
+  if(t.hasAttribute('data-fd')){var F=L[fedIdx];if(F&&confirm('Rimuovere il campo «'+F.label+'»? I valori già inseriti restano salvati ma non saranno più visibili nelle schede.')){L.splice(fedIdx,1);fedIdx=null;save();fedit()}return}
+  if(t.hasAttribute('data-hradd')){var F2=L[fedIdx];if(F2){F2.hide=F2.hide||[];F2.hide.push({k:'',v:[]});save();fedit()}return}
+  if(t.hasAttribute('data-hrx')){var F3=L[fedIdx],rl=t.closest('.rule');if(F3&&rl){F3.hide.splice(+rl.getAttribute('data-ri'),1);save();fedit()}return}
+  var row=t.closest('.frow');if(!row)return;var ii=+row.getAttribute('data-fi'),mv=t.closest('[data-fm]');
+  if(mv){
+    var d=+mv.getAttribute('data-fm'),rep=L[ii].rep,jj=ii+d;
+    while(jj>=0&&jj<L.length&&L[jj].rep!==rep)jj+=d;
+    if(jj>=0&&jj<L.length){var y=L[ii];L[ii]=L[jj];L[jj]=y;save();fedit()}
+    return;
+  }
+  if(t.closest('[data-fopen]')){fedIdx=ii;fedit();window.scrollTo(0,0)}
 });
+document.getElementById('repbtn').onclick=function(){fedMode='rep';fedit();window.scrollTo(0,0)};
 document.getElementById('fadd').onclick=function(){
-  db.cfg.fields.push({key:'x'+Date.now().toString(36),label:'Nuovo campo',type:'text',opts:[]});fedIdx=db.cfg.fields.length-1;save();fedit();window.scrollTo(0,0);
+  repInit();db.cfg.fields.push({key:'x'+Date.now().toString(36),label:'Nuovo campo',type:'text',opts:[],rep:db.cfg.reps[0].id,hide:[]});
+  fedIdx=db.cfg.fields.length-1;fedMode='list';save();fedit();window.scrollTo(0,0);
   var l=FED.querySelector('[data-fl]');if(l)l.select();
 };
 
