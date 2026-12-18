@@ -1,0 +1,19 @@
+{
+  "name": "SmartBudget — Spese & Piano di Risparmio",
+  "short_name": "SmartBudget",
+  "description": "App locale e privata per tracciare spese, conti, carte di credito, ricorrenze e obiettivi di risparmio.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "smartbudget-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
