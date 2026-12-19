@@ -311,6 +311,12 @@ html[data-ui="pro"] .cpick{background:var(--fill);border-radius:10px;padding:8px
 @media print{html[data-ui="pro"] .head{background:#fff!important;color:#000!important;box-shadow:none}html[data-ui="pro"] .head input,html[data-ui="pro"] .head h1,html[data-ui="pro"] .head label{color:#000!important}}
 
 button:disabled{opacity:.45;box-shadow:none!important}
+.dtb{position:relative;display:block;margin-top:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dtb .dt{margin-top:0;padding-right:52px}
+.dtb:active .dt{opacity:.8}
+.dtc{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:1.5rem;pointer-events:none}
+.dth{display:block;color:var(--mute);font-size:.78rem;margin-top:2px}
+.dtb input{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;min-height:0!important;padding:0!important;border:0!important;background:transparent!important}
 </style>
 </head>
 <body>
@@ -320,15 +326,8 @@ button:disabled{opacity:.45;box-shadow:none!important}
 <section class="pg" id="p-day">
   <div class="head">
     <h1>RAPPORTO GIORNALIERO</h1>
-    <label>Data<input type="date" id="date"></label>
   </div>
-  <div class="nav">
-    <button id="prev" aria-label="Giorno precedente">‹ Ieri</button>
-    <button id="today">Oggi</button>
-    <button id="next" aria-label="Giorno successivo">Domani ›</button>
-  </div>
-  <div class="hist"><select id="hist" aria-label="Giorni salvati"></select></div>
-  <div class="dt" id="dt"></div>
+  <label class="dtb" id="dtb"><div class="dt" id="dt"></div><span class="dtc" aria-hidden="true">📅</span><input type="date" id="date" aria-label="Scegli il giorno"></label>
   <div class="card" id="clbn" hidden></div>
   <label class="chk"><input type="checkbox" id="fest"> Giorno festivo locale (es. santo patrono)</label>
 
@@ -343,7 +342,6 @@ button:disabled{opacity:.45;box-shadow:none!important}
   </div>
   <div class="foot"><label class="f">Firma tecnico (nome)<input id="firma" autocomplete="name"></label></div>
   <button id="fine" class="pri" style="width:100%;margin-top:10px">✅ Fine giornata</button>
-  <button id="dpdf2" style="width:100%;margin-top:10px">📄 Salva PDF del giorno</button>
 </section>
 
 <section class="pg" id="p-month" hidden>
@@ -757,19 +755,14 @@ function render(){
 function total(){
   var t=totals(cur,day()),dt=document.getElementById('dt');
   dt.className='dt'+(t.i.full?' full':'');
-  dt.innerHTML='<b>'+t.i.wd+' '+it(cur)+'</b>'+t.i.txt;
+  dt.innerHTML='<b>'+t.i.wd+' '+it(cur)+'</b>'+t.i.txt+'<span class="dth">Tocca per scegliere un altro giorno</span>';
   document.getElementById('tord').textContent=fmt(t.o);
   document.getElementById('tstr').textContent=fmt(t.s);
   document.getElementById('tot').textContent=fmt(t.t);
   mrender();
 }
 function hist(){if(db.cfg&&db.cfg.al&&db.cfg.al.types&&db.cfg.al.types.fine&&db.cfg.fineFrom&&typeof bellRender==='function')bellRender();return hist0()}
-function hist0(){
-  var ks=Object.keys(db.days).filter(function(k){return db.days[k].length}).sort().reverse();
-  var o='<option value="">Giorni salvati ('+ks.length+')</option>';
-  ks.forEach(function(k){o+='<option value="'+k+'">'+(isClosed(k)?'🔒 ':'')+it(k)+' · '+db.days[k].length+' attività</option>'});
-  document.getElementById('hist').innerHTML=o;
-}
+function hist0(){}
 document.getElementById('rows').addEventListener('input',function(e){
   var t=e.target,i=t.getAttribute('data-i');if(i===null)return;
   var r=day()[i],k=t.getAttribute('data-k'),rw=t.closest('.row'),p;
@@ -801,10 +794,7 @@ document.getElementById('add').onclick=function(){
 };
 document.getElementById('fest').onchange=function(e){if(e.target.checked)db.fest[cur]=true;else delete db.fest[cur];save();render()};
 document.getElementById('date').onchange=function(e){if(e.target.value)load(e.target.value)};
-document.getElementById('prev').onclick=function(){shift(-1)};
-document.getElementById('next').onclick=function(){shift(1)};
-document.getElementById('today').onclick=function(){load(iso(new Date()))};
-document.getElementById('hist').onchange=function(e){if(e.target.value)load(e.target.value)};
+document.getElementById('date').addEventListener('click',function(){try{if(this.showPicker)this.showPicker()}catch(e){}});
 document.getElementById('firma').oninput=function(e){db.firma=e.target.value;save()};
 document.getElementById('print').onclick=function(){showPage('day');setTimeout(function(){window.print()},250)};
 
@@ -3157,7 +3147,6 @@ async function dayPdfShare(){
   dayPdfSave();
 }
 document.getElementById('dpdf').onclick=dayPdfSave;
-document.getElementById('dpdf2').onclick=dayPdfSave;
 document.getElementById('dpdfs').onclick=dayPdfShare;
 var CATPH={"Guide":[4,20],"Bride per ancoraggio":[3,9],"Staffe per guide":[4,18],"Tasselli per staffe":[5,8],"Oliatori":[5,11],"Raccoglitori olio":[4,15],"Brugg - funi":[10,23],"Catene compensazione":[5,18],"Tiranti ad occhiolo":[4,10],"Capifune":[2,2],"Sblocco tirante":[2,5],"Molle per fossa":[8,27],"Pattini cabina":[29,75],"Pattini contrappeso":[10,40],"Rulli arcata":[2,5],"Pattini portine":[6,17],"Rotelle per porte":[28,70],"Porte - accessori":[22,48],"Cinghie":[11,26],"Sematic - ricambi":[11,17],"Monitor - ricambi":[19,55],"Molle per porte":[13,27],"Chiudiporta":[3,5],"Thiess - chiudiporta":[12,22],"Automatismo porte":[1,2],"Sospensioni porta":[7,16],"Puntone mobile":[1,3],"Pulegge cieche":[2,8],"Pulegge di trazione":[5,8],"R1 – limitatori velocità":[6,13],"LK – limitatori velocità":[3,8],"Tenditori per limitatori":[4,11],"Paracadute":[1,6],"Supporti pattini":[5,33],"Cerniere porte":[25,65],"Tamponi in gomma":[12,17],"Antivibranti in gomma":[12,34],"Tamponi abbinamento":[5,12],"Guarnizioni per freni":[5,8],"Olio":[4,18],"Grasso":[14,30],"Oleodinamica":[29,60],"Hydronic - idraulica":[7,13],"Moris - idraulica":[9,22],"Omar - idraulica":[12,32],"Tulfer":[2,7],"Valvole idrauliche a sfera":[10,20],"Montanari - argani":[3,8],"Gebauer & Griller - cavi":[6,14],"Cavi flessibili tondi":[1,2],"Cavi unipolari, multipolari":[1,1],"Cavi schermati":[1,1],"Fissacavi":[10,31],"Morsettiere":[6,12],"Contatti porte":[40,112],"Interruttori a chiave":[5,6],"Magnetotermici":[1,4],"Differenziali":[2,7],"Interruttori differenziali":[8,21],"Quadretto di distribuzione":[2,6],"Fusibili":[3,7],"Componenti elettrici vari":[15,27],"Schede elettroniche":[8,33],"Sms - dispositivi":[7,28],"Batterie":[10,18],"Box A3 Test - Sms":[1,6],"Inverter":[3,7],"Canaline di distribuzione":[37,48],"Trasformatori":[4,14],"Raddrizzatori":[5,12],"Alimentatori ricaricabili":[4,10],"Suonerie elettroniche":[8,19],"Plafoniere":[9,19],"Faretti Led":[10,21],"Lampade emergenza":[16,28],"Lampadine pulsantiere":[27,58],"Telesoccorso":[17,41],"Interfaccia GSM":[35,92],"Pesacarichi":[5,14],"Segnalatori cabina al piano":[2,6],"Pulsantiere manutenzione":[7,24],"Interruttori stop":[1,3],"Fotocellule":[8,20],"Barriere di sicurezza":[14,56],"Interruttori Kaba":[2,5],"Interruttori fine corsa":[30,118],"Commutatori di piano":[11,26],"Staffe per commutatori":[6,11],"Microcontatti":[14,33],"Sensori magnetici":[18,45],"Magneti":[12,23],"Relè di protezione":[6,22],"Termostati":[6,13],"Relè":[14,26],"Temporizzatori":[5,19],"Serrature porta":[104,248],"Blocco portine":[4,8],"Chiavi emergenza":[16,23],"Elettromagneti pattini":[1,5],"Pattini retrattili":[7,28],"Livellatore idraulico":[5,10],"Selettori rotativi":[5,15],"Scalette fossa":[4,16],"Grembiuli":[3,7],"Parapetti":[4,13],"Protezioni vano":[3,10],"Protezioni individuali":[1,5],"Cassette chiavi-documenti":[7,14],"Targhe istruzioni e avvisi":[43,148],"Pulsantiere Dmg":[16,43],"Display":[40,87],"Otis - Pulsanti":[2,8],"Strumenti e attrezzature":[7,25],"Attrezzature":[6,12]};
 
