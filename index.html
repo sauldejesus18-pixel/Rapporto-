@@ -317,6 +317,32 @@ button:disabled{opacity:.45;box-shadow:none!important}
 .dtc{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:1.5rem;pointer-events:none}
 .dth{display:block;color:var(--mute);font-size:.78rem;margin-top:2px}
 .dtb input{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;min-height:0!important;padding:0!important;border:0!important;background:transparent!important}
+
+/* Impianti: ricerca, zone a schede, strumenti */
+.isr{display:flex;gap:8px}
+.isw{position:relative;flex:1;min-width:0;display:flex}
+.isw svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.isw input{padding-left:42px!important;min-height:46px;border:var(--bw) solid var(--line)!important;background:var(--paper)}
+.ibt{width:46px;min-width:46px;padding:0;display:grid;place-items:center}
+.ibt.on{border-color:var(--acc);color:var(--acc)}
+#isum{flex-wrap:nowrap;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}
+#isum::-webkit-scrollbar{display:none}
+#isum .chip{white-space:nowrap;flex:none}
+.ish{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 10px}
+#iht{display:flex;align-items:center;gap:10px;min-width:0}
+#iht b{font-size:1.05rem}#iht small{color:var(--mute);font-weight:500;font-size:.85rem}
+.xb{min-height:40px;padding:0 12px;font-size:.85rem;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.zt{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;text-align:left;min-height:98px;padding:12px 14px;gap:6px;background:var(--paper);border:var(--bw) solid var(--line);border-radius:var(--rad);box-shadow:var(--sh)}
+.zt b{font-size:.98rem;line-height:1.2;overflow-wrap:anywhere}
+.zt>span{font-size:.78rem;color:var(--mute);font-weight:400}
+.zts{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.zt.nzt{grid-column:1/-1;min-height:54px;flex-direction:row;align-items:center;border-style:dashed;background:transparent}
+.zs{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:999px;font-style:normal;border:1px solid var(--line);color:var(--mute)}
+.zs.r{color:var(--warn);border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.zs.a{color:var(--str);border-color:var(--str);background:color-mix(in srgb,var(--str) 12%,transparent)}
+.zs.g{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+#zall{display:none!important}
 </style>
 </head>
 <body>
@@ -360,25 +386,30 @@ button:disabled{opacity:.45;box-shadow:none!important}
 
 <section class="pg" id="p-imp" hidden>
   <div id="imp-list">
-        <div class="chips" id="isum"></div>
-    <div style="display:grid;gap:8px;margin:10px 0">
-      <input id="iq" type="search" placeholder="Cerca per indirizzo, codice, matricola o zona" aria-label="Cerca impianto">
-      <div class="g2" style="margin:0">
-        <select id="izn" aria-label="Zona"></select>
-        <select id="iflt" aria-label="Filtro">
-          <option value="all">Tutti</option>
-          <option value="sc">Scaduti</option>
-          <option value="in">In scadenza</option>
-          <option value="ex">Scaduti e in scadenza</option>
-          <option value="sg">Con segnalazioni aperte</option>
-          <option value="npo">Ordinaria da pianificare</option>
-          <option value="nps">Semestrale da pianificare</option>
-        </select>
-      </div>
-      <label class="chk k"><input type="checkbox" id="igz" checked> Dividi per zona</label>
-      <label class="chk k"><input type="checkbox" id="ign"> Ordina per distanza da me</label>
-      <button id="inew" class="pri">+ Nuovo impianto</button>
+    <div class="isr">
+      <div class="isw"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="iq" type="search" placeholder="Cerca impianto…" aria-label="Cerca per indirizzo, codice, matricola o zona"></div>
+      <button id="ifb" class="ibt" aria-label="Filtri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+      <button id="inew" class="ibt pri" aria-label="Nuovo impianto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
+    <div class="chips" id="isum"></div>
+    <div class="card" id="ifp" hidden>
+      <label class="f">Zona<select id="izn" aria-label="Zona"></select></label>
+      <label class="f">Mostra<select id="iflt" aria-label="Filtro">
+        <option value="all">Tutti</option>
+        <option value="sc">Scaduti</option>
+        <option value="in">In scadenza</option>
+        <option value="ex">Scaduti e in scadenza</option>
+        <option value="sg">Con segnalazioni aperte</option>
+        <option value="npo">Ordinaria da pianificare</option>
+        <option value="nps">Semestrale da pianificare</option>
+      </select></label>
+    </div>
+    <div class="ish"><div id="iht"></div><button id="itools" class="xb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg> Strumenti</button></div>
+    <div class="ov tp" id="itl" hidden><div class="tpb" role="dialog" aria-label="Strumenti">
+      <div class="tphd"><b>Strumenti</b><button id="itlx" class="pri">Chiudi</button></div>
+      <div class="tpbody">
+        <label class="chk k"><input type="checkbox" id="igz" checked> Dividi per zona</label>
+        <label class="chk k"><input type="checkbox" id="ign"> Ordina per distanza da me</label>
     <details class="dsec" style="margin:0 0 10px"><summary>🧭 Percorsi di lavoro</summary><div class="dbody">
       <div class="help">Crea gruppi di impianti vicini (un percorso per ogni giornata di lavoro) partendo dall’elenco mostrato qui sotto: usa prima i filtri e la zona, per esempio “Scaduti e in scadenza” in una zona. Le scale dello stesso indirizzo restano insieme e le tappe sono nell’ordine più comodo. Con “Azzera” puoi rifare una nuova ricerca.</div>
       <label class="f">Impianti per percorso<input id="gn" inputmode="numeric"></label>
@@ -394,7 +425,9 @@ button:disabled{opacity:.45;box-shadow:none!important}
       <button id="calgo" class="pri">Crea il file per il calendario</button>
       <div class="help">Aprilo dalla cartella Download: il telefono ti propone di aggiungere gli eventi al calendario, con il promemoria.</div>
     </div></details>
-    <button id="zall" class="tg" hidden></button>
+        <button id="zall" hidden></button>
+      </div>
+    </div></div>
     <div id="ilist"></div>
   </div>
   <div id="imp-sch" hidden></div>
@@ -1150,7 +1183,7 @@ function pcHtml(p,showZ){
 function irender(){
   var L=db.imp,q=document.getElementById('iq').value.trim().toLowerCase(),f=document.getElementById('iflt').value,zs=document.getElementById('izn'),zf=zs.value,grp=document.getElementById('igz').checked,sc=0,inn=0,sgn=0,cnt={};
   L.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)sc++;else if(m<=db.cfg.warn)inn++;if(sgOpen(p))sgn++;var k=(p.z&&zById(p.z))?p.z:'';cnt[k]=(cnt[k]||0)+1});
-  document.getElementById('isum').innerHTML='<button class="chip'+(f==='all'?' on':'')+'" data-chip="all">'+L.length+' impianti</button><button class="chip r'+(f==='sc'?' on':'')+'" data-chip="sc">'+sc+' scadute</button><button class="chip a'+(f==='in'?' on':'')+'" data-chip="in">'+inn+' in scadenza</button>'+(sgn?'<button class="chip a'+(f==='sg'?' on':'')+'" data-chip="sg">⚑ '+sgn+(sgn===1?' segnalazione':' segnalazioni')+'</button>':'');
+  document.getElementById('isum').innerHTML='<button class="chip'+(f==='all'?' on':'')+'" data-chip="all">Tutti '+L.length+'</button><button class="chip r'+(f==='sc'?' on':'')+'" data-chip="sc">Scadute '+sc+'</button><button class="chip a'+(f==='in'?' on':'')+'" data-chip="in">In scadenza '+inn+'</button>'+(sgn?'<button class="chip a'+(f==='sg'?' on':'')+'" data-chip="sg">⚑ Segnalazioni '+sgn+'</button>':'');
   var zo='<option value="">Tutte le zone</option>';
   db.zones.forEach(function(z){zo+='<option value="'+esc(z.id)+'">'+esc(z.name)+' ('+(cnt[z.id]||0)+')</option>'});
   zo+='<option value="__none">Senza zona ('+(cnt['']||0)+')</option>';
@@ -1169,23 +1202,43 @@ function irender(){
     return fullInd(x).localeCompare(fullInd(y),'it',{numeric:true});
   });
   lastR=R;
-  var h='',anyOpen=false;
-  if(grp){
+  var hd=document.getElementById('iht'),h='',tiles=grp&&q===''&&zf===''&&f==='all'&&db.zones.length>0;
+  if(tiles){
     var G={};R.forEach(function(p){var k=(p.z&&zById(p.z))?p.z:'';(G[k]=G[k]||[]).push(p)});
     var ord=db.zones.map(function(z){return z.id}).concat(['']);
     if(near)ord.sort(function(a,b){function gm(g){return g?Math.min.apply(null,g.map(dme)):1e9}return gm(G[a])-gm(G[b])});
+    var tl='',nzt='',nzc=0;
     ord.forEach(function(k){
-      var g=G[k];if(!g)return;var s1=0,s2=0,kk=k||'_',op=(q!==''||zf!=='')||zopen[kk]===true;if(op)anyOpen=true;
-      g.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)s1++;else if(m<=db.cfg.warn)s2++});
-      h+='<details class="zg" data-zk="'+esc(kk)+'"'+((q!==''||zf!=='')?' data-auto="1"':'')+(op?' open':'')+'><summary><b>'+esc(k?zById(k).name:'Senza zona')+'</b> · '+g.length+(s1?' · <span style="color:var(--warn)">'+s1+' scadute</span>':'')+(s2?' · <span style="color:var(--str)">'+s2+' in scadenza</span>':'')+'</summary>'+g.map(function(p){return pcHtml(p,false)}).join('')+'</details>';
+      var g=G[k];if(!g)return;var s1=0,s2=0,s3=0;
+      g.forEach(function(p){var m=Math.min(stt(nextOrd(p)).v,stt(nextSem(p)).v);if(m<0)s1++;else if(m<=db.cfg.warn)s2++;else if(m>=99999)s3++});
+      var ch=(s1?'<em class="zs r">'+s1+(s1===1?' scaduta':' scadute')+'</em>':'')+(s2?'<em class="zs a">'+s2+' in scadenza</em>':'')+((!s1&&!s2)?(s3?'<em class="zs n">'+s3+' da pianificare</em>':'<em class="zs g">In regola</em>'):'');
+      var t='<button class="zt'+(k?'':' nzt')+'" data-zt="'+(k?esc(k):'__none')+'"><b>'+esc(k?zById(k).name:'Senza zona')+'</b><span>'+g.length+(g.length===1?' impianto':' impianti')+'</span><div class="zts">'+ch+'</div></button>';
+      if(k){tl+=t;nzc++}else nzt=t;
     });
-  }else h=R.map(function(p){return pcHtml(p,true)}).join('');
-  var zb=document.getElementById('zall');zb.hidden=!grp||!R.length;zb.textContent=anyOpen?'Chiudi tutte le zone':'Apri tutte le zone';
+    h='<div class="zgrid">'+tl+nzt+'</div>';
+    hd.innerHTML='<b>Zone <small>· '+nzc+'</small></b>';
+  }else{
+    h=R.map(function(p){return pcHtml(p,zf==='')}).join('');
+    var ttl=zf==='__none'?'Senza zona':(zf?(zById(zf)?zById(zf).name:'Zona'):((q!==''||f!=='all')?'Risultati':'Impianti'));
+    hd.innerHTML=(zf?'<button class="xb" data-zback>‹ '+((grp&&db.zones.length)?'Zone':'Tutti')+'</button>':'')+'<b>'+esc(ttl)+' <small>· '+R.length+'</small></b>';
+  }
+  if(zf!==''&&!izL){izL=true;lpush(IZL)}else if(zf===''&&izL){izL=false;lpop(IZL)}
+  document.getElementById('ifb').classList.toggle('on',zf!==''||!['all','sc','in','sg'].includes(f));
   document.getElementById('ilist').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessun impianto trovato.</p>';
   arender();
 }
 document.getElementById('isum').addEventListener('click',function(e){var c=e.target.closest('[data-chip]');if(!c)return;document.getElementById('iflt').value=c.getAttribute('data-chip');document.getElementById('igz').checked=true;db.cfg.grp=true;document.getElementById('izn').value='';irender()});
+var izL=false,IZL={gest:function(){izL=false;document.getElementById('izn').value='';irender()}};
 document.getElementById('izn').onchange=irender;
+document.getElementById('ilist').addEventListener('click',function(e){var t=e.target.closest('[data-zt]');if(!t)return;document.getElementById('izn').value=t.getAttribute('data-zt');irender();window.scrollTo(0,0)});
+document.getElementById('iht').addEventListener('click',function(e){if(e.target.closest('[data-zback]')){document.getElementById('izn').value='';irender();window.scrollTo(0,0)}});
+document.getElementById('ifb').onclick=function(){var p=document.getElementById('ifp');p.hidden=!p.hidden};
+var ITL={gest:function(){document.getElementById('itl').hidden=true}};
+function itlOpen(){document.getElementById('itl').hidden=false;if(layers.indexOf(ITL)<0)lpush(ITL)}
+function itlClose(){document.getElementById('itl').hidden=true;lpop(ITL)}
+document.getElementById('itools').onclick=itlOpen;
+document.getElementById('itlx').onclick=itlClose;
+document.getElementById('itl').addEventListener('click',function(e){if(e.target.id==='itl')itlClose()});
 document.getElementById('igz').onchange=function(e){db.cfg.grp=e.target.checked;save();irender()};
 function openP(k,u){
   repCur=null;var p0=pK(k);curP=k;unl=!!u;edt=false;edSnap=p0?JSON.parse(JSON.stringify(p0)):null;newP=false;if(!scLayer){scLayer=true;lpush(SCL)}
