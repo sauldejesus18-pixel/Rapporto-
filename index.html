@@ -310,6 +310,7 @@ html[data-ui="pro"] .msg{font-weight:600}
 html[data-ui="pro"] .cpick{background:var(--fill);border-radius:10px;padding:8px 10px}
 @media print{html[data-ui="pro"] .head{background:#fff!important;color:#000!important;box-shadow:none}html[data-ui="pro"] .head input,html[data-ui="pro"] .head h1,html[data-ui="pro"] .head label{color:#000!important}}
 
+button:disabled{opacity:.45;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -328,6 +329,7 @@ html[data-ui="pro"] .cpick{background:var(--fill);border-radius:10px;padding:8px
   </div>
   <div class="hist"><select id="hist" aria-label="Giorni salvati"></select></div>
   <div class="dt" id="dt"></div>
+  <div class="card" id="clbn" hidden></div>
   <label class="chk"><input type="checkbox" id="fest"> Giorno festivo locale (es. santo patrono)</label>
 
   <div style="margin-top:10px"><button id="tg" class="tg">Comprimi tutte</button></div>
@@ -340,7 +342,8 @@ html[data-ui="pro"] .cpick{background:var(--fill);border-radius:10px;padding:8px
     <div class="tt"><span>Totale</span><span id="tot">0h 00m</span></div>
   </div>
   <div class="foot"><label class="f">Firma tecnico (nome)<input id="firma" autocomplete="name"></label></div>
-  <button id="dpdf2" class="pri" style="width:100%;margin-top:10px">📄 Salva PDF del giorno</button>
+  <button id="fine" class="pri" style="width:100%;margin-top:10px">✅ Fine giornata</button>
+  <button id="dpdf2" style="width:100%;margin-top:10px">📄 Salva PDF del giorno</button>
 </section>
 
 <section class="pg" id="p-month" hidden>
@@ -504,6 +507,11 @@ html[data-ui="pro"] .cpick{background:var(--fill);border-radius:10px;padding:8px
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="mpb" aria-label="Mese precedente">‹</button><b class="mnm"></b><button class="mnb" aria-label="Mese successivo">›</button></div>
     <button id="mcopy">Copia riepilogo del mese</button>
   </div></div>
+<div class="sp" id="sp-chiusi" data-ic="🗂️" data-t="Rapporti chiusi" data-d="La cartella dei rapporti finiti" data-g="Dati e conti" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Rapporti chiusi</b></div><div class="dbody">
+      <div class="help">Qui trovi i rapporti chiusi con “Fine giornata”: ognuno è un PDF uguale al modulo, pronto da aprire o condividere. Se un turno passa la mezzanotte, la parte dopo le 00:00 va nel rapporto del giorno dopo.</div>
+      <div id="crst" class="help" style="font-weight:bold"></div>
+      <div id="crlist" style="display:grid;gap:8px"></div>
+    </div></div>
 <div class="sp" id="sp-esporta" data-ic="📤" data-t="Esporta in PDF o Excel" data-d="Scegli cosa salvare" data-g="Dati e conti" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Esporta in PDF o Excel</b></div><div class="dbody">
     <div class="f">Cosa vuoi salvare?</div>
     <label class="chk k"><input type="checkbox" class="xs" value="rap" checked> Rapporti (attività svolte)</label>
@@ -646,7 +654,7 @@ var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:'',set:{}}, cur='', mcur='', op=[];
 try{var s=localStorage.getItem(KEY); if(s) db=JSON.parse(s)}catch(e){}
 db.days=db.days||{}; db.fest=db.fest||{}; db.set=Object.assign({ord:'',pf:'',pff:'',tra:'',alt:'',tr:''},db.set||{});
-db.zones=Array.isArray(db.zones)?db.zones:[];db.docs=Array.isArray(db.docs)?db.docs:[];db.geo=db.geo||{};db.pin=db.pin||null;
+db.zones=Array.isArray(db.zones)?db.zones:[];db.docs=Array.isArray(db.docs)?db.docs:[];db.geo=db.geo||{};db.pin=db.pin||null;db.closed=db.closed||{};
 var DEF={ord:'13,32219',pf:'25',pff:'55',tra:'46,48',alt:'',tr:'14,5'};
 if(!db.set.v){Object.keys(DEF).forEach(function(k){if(!db.set[k])db.set[k]=DEF[k]});db.set.v=2}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){msg('Salvataggio non disponibile in questo browser')}}
@@ -675,13 +683,43 @@ function dayInfo(ds){
 function tm(s){var x=s.split(':');return +x[0]*60+ +x[1]}
 function split(r,info){
   if(!r.a||!r.b)return {t:0,o:0,s:0,w:0,f:0};
-  var x=tm(r.a),y=tm(r.b); if(y<x)y+=1440;
+  var x=tm(r.a),y=tm(r.b); if(y<x){if(r.sp)y=1440;else y+=1440}
   var t=y-x,o=0;
   if(!info.full)o=Math.max(0,Math.min(y,1020)-Math.max(x,480));
   return {t:t,o:o,s:t-o,w:info.full?0:t-o,f:info.full?t:0};
 }
 function totals(ds,rows){var i=dayInfo(ds),o=0,w=0,f=0;rows.forEach(function(r){var k=split(r,i);o+=k.o;w+=k.w;f+=k.f});return {o:o,w:w,f:f,s:w+f,t:o+w+f,i:i}}
-function rsum(r,i){var k=split(r,dayInfo(cur)),ad=r.ind||r.act||'';return '<b>'+(i+1)+'.</b> '+(r.a||'--:--')+'–'+(r.b||'--:--')+(k.t?' · '+fmt(k.t):'')+(ad?'<span class="rs2">'+esc(ad)+'</span>':'')}
+function nextDay(ds){var d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+1);return iso(d)}
+function prevDay(ds){var d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-1);return iso(d)}
+function isClosed(ds){return !!(db.closed&&db.closed[ds])}
+function endOf(r){return r.sp?'24:00':(r.b||'')}
+function crosses(r){return !!(r.a&&r.b&&!r.cont&&tm(r.b)<tm(r.a))}
+function dm(ds){return ds.slice(8)+'/'+ds.slice(5,7)}
+/* turno che passa la mezzanotte: crea/aggiorna/toglie la prosecuzione nel giorno dopo */
+function syncCont(ds){
+  var rows=db.days[ds]||[],nx=nextDay(ds),T=db.days[nx]||[],keep={},touched=false;
+  rows.forEach(function(r){
+    if(r.cont)return;
+    if(crosses(r)){
+      if(!r.id)r.id=rid();r.sp=1;
+      var key=ds+'#'+r.id,c=T.filter(function(x){return x.cont===key})[0];
+      keep[key]=1;
+      if(!c){c=blank();c.cont=key;T.unshift(c)}
+      c.a='00:00';c.b=r.b;c.act=r.act;c.ind=r.ind;c.cod=r.cod;c.bdl=r.bdl;touched=true;
+    }else if(r.sp){delete r.sp}
+  });
+  var before=T.length;
+  T=T.filter(function(x){return !(x.cont&&x.cont.indexOf(ds+'#')===0&&!keep[x.cont])});
+  if(T.length!==before)touched=true;
+  if(T.length)db.days[nx]=T;else delete db.days[nx];
+  if(touched&&isClosed(nx))db.closed[nx].stale=1;
+}
+function rnote(r){
+  if(r.sp)return '<div class="help rnote">Il turno passa la mezzanotte: questo giorno conta fino alle 24:00, e dalle 00:00 alle '+esc(r.b)+' prosegue in automatico nel rapporto del '+it(nextDay(cur))+'.</div>';
+  if(r.cont){var sd=r.cont.split('#')[0];return '<div class="help rnote">Prosegue il turno del '+it(sd)+' (non si modifica qui). <button data-gocont="'+sd+'" style="min-height:36px">Vai al giorno prima</button></div>'}
+  return '';
+}
+function rsum(r,i){var k=split(r,dayInfo(cur)),ad=r.ind||r.act||'';return '<b>'+(i+1)+'.</b> '+(r.a||'--:--')+'–'+(endOf(r)||'--:--')+(r.cont?' ↩':'')+(r.sp?' ↪':'')+(k.t?' · '+fmt(k.t):'')+(ad?'<span class="rs2">'+esc(ad)+'</span>':'')}
 function rowlab(r){var k=split(r,dayInfo(cur));return k.t?('Ord. '+fmt(k.o)+' · Str. '+fmt(k.s)):''}
 
 function load(d){
@@ -696,16 +734,19 @@ function render(){
     if(op[i]===undefined)op[i]=!(r.a&&r.b&&(r.ind||r.act));
     var o=op[i];
     h+='<div class="row'+(o?'':' shut')+'"><button class="rh" data-tg="'+i+'" aria-expanded="'+o+'"><span class="rs">'+rsum(r,i)+'</span><span class="ch">▾</span></button>'+
-    '<div class="rb"'+(o?'':' hidden')+'><div class="rown"><span></span><span class="rl">'+rowlab(r)+'</span></div>'+
+    '<div class="rb"'+(o?'':' hidden')+'><div class="rown"><span></span><span class="rl">'+rowlab(r)+'</span></div>'+rnote(r)+
     '<div class="t"><label class="f">Dalle<input class="tpi" readonly inputmode="none" placeholder="--:--" data-tp data-i="'+i+'" data-k="a" value="'+r.a+'"></label>'+
     '<label class="f">Alle<input class="tpi" readonly inputmode="none" placeholder="--:--" data-tp data-i="'+i+'" data-k="b" value="'+r.b+'"></label>'+
     '<button class="del" data-del="'+i+'" aria-label="Elimina attività '+(i+1)+'">✕</button></div>'+
     '<div class="g2" style="grid-template-columns:1fr"><label class="f">Attività<input data-i="'+i+'" data-k="act" list="dl-att" value="'+esc(r.act)+'"></label>'+
     '<label class="f">Indirizzo<input data-i="'+i+'" data-k="ind" list="dl-ind" value="'+esc(r.ind)+'"></label></div>'+
     '<div class="g2"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" list="dl-id" value="'+esc(r.cod)+'"></label>'+
-    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div><div class="mk">'+mkHtml(r,i)+'</div></div></div>';
+    '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div><div class="mk">'+(r.cont?'':mkHtml(r,i))+'</div></div></div>';
   });
   document.getElementById('rows').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessuna attività. Tocca “Aggiungi attività”.</p>';
+  var lk=isClosed(cur);
+  Array.prototype.forEach.call(document.querySelectorAll('#rows .row'),function(el,i){var r=rows[i];if(lk||(r&&r.cont))Array.prototype.forEach.call(el.querySelectorAll('input,button.del,[data-mark]'),function(x){x.disabled=true})});
+  document.getElementById('add').disabled=lk;document.getElementById('fest').disabled=lk;closeUi();
   var tg=document.getElementById('tg');tg.hidden=!rows.length;
   tg.textContent=op.some(function(x){return x})?'Comprimi tutte':'Espandi tutte';
   total();
@@ -722,30 +763,35 @@ function total(){
 function hist(){
   var ks=Object.keys(db.days).filter(function(k){return db.days[k].length}).sort().reverse();
   var o='<option value="">Giorni salvati ('+ks.length+')</option>';
-  ks.forEach(function(k){o+='<option value="'+k+'">'+it(k)+' · '+db.days[k].length+' attività</option>'});
+  ks.forEach(function(k){o+='<option value="'+k+'">'+(isClosed(k)?'🔒 ':'')+it(k)+' · '+db.days[k].length+' attività</option>'});
   document.getElementById('hist').innerHTML=o;
 }
 document.getElementById('rows').addEventListener('input',function(e){
   var t=e.target,i=t.getAttribute('data-i');if(i===null)return;
   var r=day()[i],k=t.getAttribute('data-k'),rw=t.closest('.row'),p;
+  if(isClosed(cur)||r.cont)return;
+  var wasSp=!!r.sp;
   r[k]=t.value;
   if(k==='cod'&&(p=pById(t.value))&&!r.ind){r.ind=fullInd(p);rw.querySelector('[data-k=ind]').value=fullInd(p)}
   if(k==='ind'&&(p=pByInd(t.value))&&!r.cod){r.cod=p.id;rw.querySelector('[data-k=cod]').value=p.id}
-  save();total();
+  syncCont(cur);save();total();
+  if(wasSp!==!!r.sp||(r.sp&&(k==='b'||k==='a'))){render();return}
+  if(r.sp||k==='a'||k==='b')hist();
   rw.querySelector('.rl').textContent=rowlab(r);rw.querySelector('.rs').innerHTML=rsum(r,+i);
   if(k==='act'||k==='cod'||k==='ind')rw.querySelector('.mk').innerHTML=mkHtml(r,+i);
 });
 document.getElementById('rows').addEventListener('click',function(e){
   var ti=e.target.closest('[data-tp]');if(ti){tpOpen(ti);return}
   var d=e.target.getAttribute('data-del');
-  if(d!==null){if(confirm('Eliminare questa attività?')){day().splice(+d,1);op.splice(+d,1);save();render();hist()}return}
+  if(d!==null){if(confirm('Eliminare questa attività?')){day().splice(+d,1);op.splice(+d,1);syncCont(cur);save();render();hist()}return}
+  var gc=e.target.getAttribute('data-gocont');if(gc){load(gc);return}
   var mk=e.target.getAttribute('data-mark');
   if(mk!==null){var rr=day()[+mk],mi=mkInfo(rr);if(mi&&(db.cfg.conf==='del'||confirm('Registrare la manutenzione '+(mi.t==='ord'?'ordinaria':'semestrale')+' sull’impianto '+(mi.p.id||'')+' il '+it(cur)+'?'))){addInterv(mi.p,mi.t,cur,'da rapporto');e.target.closest('.mk').innerHTML=mkHtml(rr,+mk);msg('Manutenzione registrata sull’impianto')}return}
   var g=e.target.closest('[data-tg]');if(g){var i=+g.getAttribute('data-tg');op[i]=!op[i];render()}
 });
 document.getElementById('tg').onclick=function(){var any=op.some(function(x){return x});op=day().map(function(){return !any});render()};
 document.getElementById('add').onclick=function(){
-  var r=day(),n=blank();if(r.length&&r[r.length-1].b)n.a=r[r.length-1].b;
+  if(isClosed(cur))return;var r=day(),n=blank();if(r.length&&r[r.length-1].b&&!r[r.length-1].sp)n.a=r[r.length-1].b;
   op=r.map(function(){return false});r.push(n);op[r.length-1]=true;save();render();hist();
   var q=document.querySelectorAll('.row'),l=q[q.length-1];if(l)l.scrollIntoView({block:'center'});
 };
@@ -758,6 +804,74 @@ document.getElementById('hist').onchange=function(e){if(e.target.value)load(e.ta
 document.getElementById('firma').oninput=function(e){db.firma=e.target.value;save()};
 document.getElementById('print').onclick=function(){showPage('day');setTimeout(function(){window.print()},250)};
 
+
+/* ---- Fine giornata: chiusura del rapporto e cartella "Rapporti chiusi" ---- */
+function closeUi(){
+  var c=db.closed[cur],bn=document.getElementById('clbn'),b=document.getElementById('fine');
+  if(c){
+    var d=new Date(c.at);
+    bn.hidden=false;bn.innerHTML='<b>🔒 Rapporto chiuso</b><div class="help">Chiuso il '+it(iso(d))+' alle '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' e salvato in Impostazioni → Rapporti chiusi. Per cambiarlo riaprilo.</div>';
+    b.textContent='🔓 Riapri il rapporto';b.className='';
+  }else{bn.hidden=true;bn.innerHTML='';b.textContent='✅ Fine giornata';b.className='pri'}
+}
+async function closeDay(){
+  var rows=day();
+  if(!rows.length){msg('Aggiungi almeno un’attività');return}
+  if(rows.some(function(r){return !r.a||!r.b})){msg('Completa gli orari di tutte le attività');return}
+  if(!confirm('Chiudere il rapporto del '+it(cur)+'? Lo salvo come PDF in Impostazioni → Rapporti chiusi e non si potrà più modificare finché non lo riapri.'))return;
+  syncCont(cur);
+  var ds=cur,T=totals(ds,rows),saved=true;
+  db.closed[ds]={at:Date.now(),n:rows.length};
+  try{var b=await dayPdfBlob();await fPut({id:'rc-'+ds,name:'rapporto-'+ds+'.pdf',mime:'application/pdf',blob:b});persistStore()}catch(e){saved=false}
+  save();render();hist();
+  var cont=rows.some(function(r){return r.sp});
+  msg(saved?('Rapporto chiuso e salvato'+(cont?' · il turno prosegue nel rapporto del '+dm(nextDay(ds)):'')):'Rapporto chiuso. Il PDF lo creo quando lo apri dalla cartella.');
+}
+function reopenDay(ds){
+  if(!isClosed(ds))return;
+  if(!confirm('Riaprire il rapporto del '+it(ds)+'? Potrai modificarlo e chiuderlo di nuovo.'))return;
+  delete db.closed[ds];fDel('rc-'+ds);save();
+  if(cur===ds)render();hist();crRender();msg('Rapporto riaperto');
+}
+document.getElementById('fine').onclick=function(){if(isClosed(cur))reopenDay(cur);else closeDay()};
+async function closedPdf(ds){
+  var c=db.closed[ds];if(!c)return null;
+  if(!c.stale){try{var r=await fGet('rc-'+ds);if(r&&r.blob)return r.blob}catch(e){}}
+  var sv=cur,b;cur=ds;try{b=await dayPdfBlob()}finally{cur=sv}
+  try{await fPut({id:'rc-'+ds,name:'rapporto-'+ds+'.pdf',mime:'application/pdf',blob:b});if(c.stale){delete c.stale;save()}}catch(e){}
+  return b;
+}
+function crRender(){
+  var ks=Object.keys(db.closed).filter(function(k){return db.days[k]&&db.days[k].length||db.closed[k]}).sort().reverse(),h='',mo=null;
+  document.getElementById('crst').textContent=ks.length?(ks.length+(ks.length===1?' rapporto chiuso':' rapporti chiusi')):'';
+  ks.forEach(function(k){
+    var m=k.slice(0,7);if(m!==mo){mo=m;h+='<div class="mg">'+MN[+m.slice(5)-1]+' '+m.slice(0,4)+'</div>'}
+    var t=totals(k,db.days[k]||[]),c=db.closed[k],d=new Date(c.at);
+    h+='<div class="card"><b>📄 '+t.i.wd+' '+it(k)+'</b><div class="help">Ordinarie '+fmt(t.o)+' · Straordinarie '+fmt(t.s)+' · Totale '+fmt(t.t)+'<br>Chiuso il '+it(iso(d))+' alle '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'</div>'+
+    '<div class="g2" style="margin:0"><button class="pri" data-cropen="'+k+'">Apri PDF</button><button data-crsh="'+k+'">Condividi</button><button data-crgo="'+k+'">Vai al giorno</button><button data-crre="'+k+'">Riapri</button></div></div>';
+  });
+  document.getElementById('crlist').innerHTML=h||'<div class="help">Nessun rapporto chiuso. Nella schermata Rapporto, a fine lavoro, tocca “Fine giornata”.</div>';
+}
+document.getElementById('crlist').addEventListener('click',async function(e){
+  var t=e.target.closest('button');if(!t)return;
+  var o=t.getAttribute('data-cropen'),sh=t.getAttribute('data-crsh'),go=t.getAttribute('data-crgo'),re=t.getAttribute('data-crre');
+  if(go){if(spCur)spBack();showPage('day');load(go);return}
+  if(re){reopenDay(re);return}
+  var ds=o||sh;if(!ds)return;
+  try{
+    var b=await closedPdf(ds);if(!b){msg('Rapporto non trovato');return}
+    var name='rapporto-'+ds+'.pdf';
+    if(o){
+      var u=URL.createObjectURL(b),w=null;try{w=window.open(u,'_blank')}catch(x){}
+      if(!w){report(await saveFile(name,b,'application/pdf'),'PDF salvato in Download')}
+      setTimeout(function(){URL.revokeObjectURL(u)},120000);
+    }else{
+      var f=new File([b],name,{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Rapporto '+it(ds)})}
+      else report(await saveFile(name,b,'application/pdf'),'PDF salvato in Download');
+    }
+  }catch(x){if(!x||x.name!=='AbortError')msg('Non riesco ad aprire il PDF')}
+});
 
 /* Riepilogo mensile e guadagno */
 var MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -834,7 +948,7 @@ document.getElementById('copy').onclick=function(){
   var T=totals(cur,day()),t='RAPPORTO GIORNALIERO\nData: '+T.i.wd+' '+it(cur)+'\n('+T.i.txt+')\n';
   day().forEach(function(r,i){
     var k=split(r,T.i);
-    t+='\n'+(i+1)+') '+(r.a||'--')+' - '+(r.b||'--')+'\n   Attività: '+r.act+'\n   Indirizzo: '+r.ind+'\n   Cod. Imp.: '+r.cod+'   N° BDL: '+r.bdl+'\n   Ordinarie '+fmt(k.o)+' | Straordinarie '+fmt(k.s)+'\n';
+    t+='\n'+(i+1)+') '+(r.a||'--')+' - '+(endOf(r)||'--')+'\n   Attività: '+r.act+'\n   Indirizzo: '+r.ind+'\n   Cod. Imp.: '+r.cod+'   N° BDL: '+r.bdl+'\n   Ordinarie '+fmt(k.o)+' | Straordinarie '+fmt(k.s)+'\n';
   });
   t+='\nTOTALE ORDINARIE: '+fmt(T.o)+'\nTOTALE STRAORDINARIE: '+fmt(T.s)+'\nTOTALE: '+fmt(T.t)+'\n\nFirma tecnico: '+(db.firma||'')+'\n';
   function ok(){msg('Testo copiato')}
@@ -851,7 +965,7 @@ function makePng(){
   var mc=document.createElement('canvas').getContext('2d');mc.font='16px '+F;
   var data=rows.map(function(r){
     var k=split(r,T.i);
-    var cells=[r.a,r.b,r.act,r.ind,r.cod,r.bdl,k.t?fmt(k.o):'',k.t?fmt(k.s):''];
+    var cells=[r.a,endOf(r),r.act,r.ind,r.cod,r.bdl,k.t?fmt(k.o):'',k.t?fmt(k.s):''];
     var lines=cells.map(function(c,j){return wrapT(mc,c||'',cols[j][1]-12)});
     var n=Math.max.apply(null,lines.map(function(l){return l.length}));
     return {lines:lines,h:Math.max(38,n*21+14)};
@@ -944,7 +1058,7 @@ document.getElementById('rsf').onchange=function(e){
       var n=Object.keys(d.days).length;
       if(!confirm('Ripristinare '+n+' giorni dal backup? I giorni con la stessa data verranno sostituiti.'))return;
       Object.keys(d.days).forEach(function(k){db.days[k]=d.days[k]});
-      Object.assign(db.fest,d.fest||{});
+      Object.assign(db.fest,d.fest||{});if(d.closed)Object.assign(db.closed,d.closed);
       if(d.firma)db.firma=d.firma;
       if(d.set){Object.assign(db.set,d.set);['ord','pf','pff','tra','alt','tr'].forEach(function(k){document.getElementById('s-'+k).value=db.set[k]||''})}
       if(d.imp){var ix={};db.imp.forEach(function(p,i){ix[p.k]=i});d.imp.forEach(function(p){if(ix[p.k]!==undefined)db.imp[ix[p.k]]=p;else db.imp.push(p)});dlrender();irender()}
@@ -1507,7 +1621,7 @@ function xdays(R){return Object.keys(db.days).filter(function(k){return k>=R[0]&
 function dkind(i){return i.txt.indexOf('Festivo')===0?i.txt.split(':')[0]:(i.full?i.wd:'Feriale')}
 function secRap(R){
   var rows=[];
-  xdays(R).forEach(function(k){var i=dayInfo(k);db.days[k].forEach(function(r){var s=split(r,i);rows.push([D(k),i.wd,r.a||'',r.b||'',r.act||'',r.ind||'',r.cod||'',r.bdl||'',H(s.o),H(s.s)])})});
+  xdays(R).forEach(function(k){var i=dayInfo(k);db.days[k].forEach(function(r){var s=split(r,i);rows.push([D(k),i.wd,r.a||'',endOf(r),r.act||'',r.ind||'',r.cod||'',r.bdl||'',H(s.o),H(s.s)])})});
   return {sheet:'Rapporti',title:'Rapporti giornalieri',sub:R[2],head:['Data','Giorno','Dalle','Alle','Attività','Indirizzo','Cod. Imp.','N° BDL','Ore ordinarie','Ore straord.'],rows:rows};
 }
 function secRie(R){
@@ -1980,6 +2094,7 @@ function tpDraw(){
   document.getElementById('tph').innerHTML=h;document.getElementById('tpm').innerHTML=m;document.getElementById('tpv').textContent=tpFmt(tpMin);
 }
 function tpOpen(el){
+  if(isClosed(cur)||(day()[+el.getAttribute('data-i')]||{}).cont)return;
   tpEl=el;var i=+el.getAttribute('data-i'),k=el.getAttribute('data-k'),r=day()[i],base=el.value||(k==='b'&&r.a?r.a:'08:00'),x=base.split(':');
   tpMin=(+x[0]||0)*60+(+x[1]||0);
   document.getElementById('tpt').textContent=k==='a'?'Dalle':'Alle';
@@ -2791,6 +2906,7 @@ function spOpen(key,id){
   if(id==='sp-tipologia')tsInit();
   if(id==='sp-esporta'||id==='sp-giorno')xsync();
   if(id==='sp-deposito')drender();
+  if(id==='sp-chiusi')crRender();
   if(id==='sp-catalogo'){cRender();cfRender()}
   if(id==='sp-schede'){fedIdx=null;fedMode='list';fedit()}
   if(id==='sp-aspetto')syncSet();
