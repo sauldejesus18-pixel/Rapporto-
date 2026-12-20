@@ -637,8 +637,8 @@ button:disabled{opacity:.45;box-shadow:none!important}
       <div class="g2" style="margin:0"><button id="rbadd" class="pri">📷 Aggiungi con foto o file</button><button id="rbman">✍️ Aggiungi a mano</button></div>
       <input type="file" id="rbf" accept="image/*,application/pdf,.pdf" multiple hidden>
       <div class="help">Per ogni rimborso scrivi cosa è e l’importo: i totali del mese si calcolano da soli. Il file (foto dello scontrino o PDF) resta salvato sul telefono.</div>
-      <label class="chk k"><input type="checkbox" id="rbocr" checked> Leggi l’importo in automatico dalle foto</label>
-      <div class="help">Il testo della foto si legge sul telefono, le foto non vengono inviate a nessuno. La prima volta serve internet per scaricare il lettore (alcuni MB), poi resta salvato. Il risultato va sempre controllato: puoi correggere l’importo a mano.</div>
+      <label class="chk k"><input type="checkbox" id="rbocr" checked> Leggi in automatico importo, data e targa da foto e PDF</label>
+      <div class="help">I PDF con testo (come quelli di EasyPark) si leggono subito, anche senza internet. Per le foto e gli screenshot la prima volta serve internet per scaricare il lettore (alcuni MB), poi resta salvato. Tutto si legge sul telefono: nulla viene inviato a nessuno. Controlla sempre i dati letti: puoi correggerli a mano.</div>
       <label class="f">Email a cui mandarli (facoltativo)<input id="rbmail" type="email" inputmode="email" autocomplete="email" placeholder="es. amministrazione@azienda.it"></label>
       <label class="chk k"><input type="checkbox" id="rbinc"> Nell’invio includi anche quelli già presi</label>
       <div id="rblist" style="display:grid;gap:8px"></div>
@@ -957,6 +957,7 @@ function rbRender(){
         (r.fid?'<button class="rbth" data-ropen="'+esc(r.fid)+'" aria-label="Apri il file">'+(/^image\//.test(r.mime||'')?'<img data-rbph="'+esc(r.fid)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:9px">':'📄')+'</button>':'<span class="rbth" style="cursor:default;opacity:.6">🧾</span>')+
         '<input data-rf="t" placeholder="Cosa è (es. pranzo, pedaggio)" value="'+esc(r.t||'')+'" aria-label="Descrizione"></div>'+
         '<div class="g2" style="margin:0"><label class="f">Data<input type="date" data-rf="d" value="'+esc(r.d)+'"></label><label class="f">Importo (€)<input data-rf="a" inputmode="decimal" placeholder="0,00" value="'+esc(r.a||'')+'"></label></div>'+
+        '<label class="f">Targa (facoltativa)<input data-rf="pl" autocapitalize="characters" autocomplete="off" placeholder="es. AB123CD" value="'+esc(r.pl||'')+'" style="text-transform:uppercase"></label>'+
         '<div class="help rbn" style="margin:0">'+rbNote(r)+'</div>'+
         (r.paid?'<div class="help" style="color:var(--ok);font-weight:bold">✔ Preso il '+it(r.pd||r.d)+'</div>':'')+
         '<div class="rbb"><button data-rpaid="'+esc(r.id)+'"'+(r.paid?'':' class="pri"')+'>'+(r.paid?'↩ Non preso':'✔ Preso')+'</button>'+
@@ -1006,15 +1007,15 @@ document.getElementById('rbf').onchange=async function(e){
   try{
     if(rbMode==='attach'){
       var r0=db.rimb.filter(function(x){return x.id===rbAtt})[0];
-      if(r0){var o=await rbSaveFile(fs[0]);r0.fid=o.fid;r0.mime=o.mime;r0.fn=o.fn;persistStore();save();rbRender();msg('File allegato');if(db.cfg.rimbOcr&&!r0.a&&/^image\//.test(o.mime))rbOcrAdd(r0.id)}
+      if(r0){var o=await rbSaveFile(fs[0]);r0.fid=o.fid;r0.mime=o.mime;r0.fn=o.fn;persistStore();save();rbRender();msg('File allegato');if(db.cfg.rimbOcr&&(!r0.a||!r0.pl)&&(/^image\//.test(o.mime)||/pdf/i.test(o.mime)))rbOcrAdd(r0.id)}
     }else{
       var rd=[];
-      for(var i=0;i<fs.length;i++){var o2=await rbSaveFile(fs[i]),r=rbNew({fid:o2.fid,mime:o2.mime,fn:o2.fn});if(!first)first=r;n++;if(db.cfg.rimbOcr&&/^image\//.test(o2.mime))rd.push(r.id)}
+      for(var i=0;i<fs.length;i++){var o2=await rbSaveFile(fs[i]),r=rbNew({fid:o2.fid,mime:o2.mime,fn:o2.fn});if(!first)first=r;n++;if(db.cfg.rimbOcr&&(/^image\//.test(o2.mime)||/pdf/i.test(o2.mime)))rd.push(r.id)}
       persistStore();save();rbRender();
       if(first&&!rd.length)rbFocus(first.id,'[data-rf=a]');
       else if(first)first=null;
       rd.forEach(rbOcrAdd);
-      msg(n+(n===1?' rimborso aggiunto':' rimborsi aggiunti')+(rd.length?': leggo gli importi, poi controllali':': scrivi gli importi'));
+      msg(n+(n===1?' rimborso aggiunto':' rimborsi aggiunti')+(rd.length?': leggo importo, data e targa, poi controllali':': scrivi gli importi'));
     }
   }catch(x){msg('Non riesco a salvare il file: spazio insufficiente o archivio non disponibile')}
   rbMode='new';
@@ -1059,18 +1060,177 @@ function rbPrep(blob){
     im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u;
   });
 }
+/* ---- lettura del testo dai PDF (senza librerie) ---- */
+async function rbInflate(b){var ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(b);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function pdfText(u8,inflate){
+  var S='',i,k;
+  for(i=0;i<u8.length;i+=8192)S+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
+  function b2s(b){var s='';for(var j=0;j<b.length;j+=8192)s+=String.fromCharCode.apply(null,b.subarray(j,j+8192));return s}
+  function s2b(s){var b=new Uint8Array(s.length);for(var j=0;j<s.length;j++)b[j]=s.charCodeAt(j)&255;return b}
+  var O={},m,re=/(\d+)\s+(\d+)\s+obj\b/g,pos=[];
+  while((m=re.exec(S)))pos.push([+m[1],m.index+m[0].length]);
+  for(k=0;k<pos.length;k++){
+    var st=pos[k][1],en=S.indexOf('endobj',st);if(en<0)en=S.length;
+    var body=S.slice(st,en),si=body.indexOf('stream'),o={d:body,s:null};
+    if(si>=0){
+      o.d=body.slice(0,si);var data=body.slice(si+6);
+      data=data.replace(/^\r?\n/,'');var ej=data.lastIndexOf('endstream');if(ej>=0)data=data.slice(0,ej);
+      data=data.replace(/\r?\n$/,'');o.s=s2b(data);
+    }
+    O[pos[k][0]]=o;
+  }
+  async function dec(o){
+    if(!o)return null;if(o.x!==undefined)return o.x;
+    var b=o.s;
+    if(b){if(/\/FlateDecode|\/Fl\b/.test(o.d)){try{b=await inflate(b)}catch(e){b=null}}else if(/\/Filter/.test(o.d))b=null}
+    o.x=b;return b;
+  }
+  /* flussi di oggetti compressi */
+  var keys=Object.keys(O);
+  for(k=0;k<keys.length;k++){
+    var ob=O[keys[k]];
+    if(/\/Type\s*\/ObjStm/.test(ob.d)){
+      var db=await dec(ob);if(!db)continue;
+      var ds=b2s(db),N=+((/\/N\s+(\d+)/.exec(ob.d)||[])[1]||0),F=+((/\/First\s+(\d+)/.exec(ob.d)||[])[1]||0),hd=ds.slice(0,F).trim().split(/\s+/).map(Number);
+      for(i=0;i<N;i++){var n=hd[2*i],off=hd[2*i+1],end=i+1<N?hd[2*i+3]:ds.length-F;if(!(n in O))O[n]={d:ds.slice(F+off,F+end),s:null}}
+    }
+  }
+  function ref(d,key){var r=new RegExp('/'+key+'\\s+(\\d+)\\s+\\d+\\s+R').exec(d);return r?+r[1]:0}
+  function val(d,key){
+    var ix=d.search(new RegExp('/'+key+'(?![A-Za-z0-9])'));if(ix<0)return '';
+    var p=ix+key.length+1;while(/\s/.test(d.charAt(p)))p++;
+    var c=d.substr(p,2);
+    if(c==='<<'){var dp=0,q=p;for(;q<d.length;q++){if(d.substr(q,2)==='<<'){dp++;q++}else if(d.substr(q,2)==='>>'){dp--;q++;if(!dp){q++;break}}}return d.slice(p,q)}
+    if(d.charAt(p)==='['){var q2=d.indexOf(']',p);return d.slice(p,q2+1)}
+    var rr=/^\d+\s+\d+\s+R/.exec(d.slice(p,p+30));if(rr)return rr[0];
+    var tk=/^[^\s\/<>\[\]]+/.exec(d.slice(p,p+60));return tk?tk[0]:'';
+  }
+  function dictOf(v){var r=/^(\d+)\s+\d+\s+R/.exec(v);return r?((O[+r[1]]||{}).d||''):v}
+  function pairs(v){var out={},r=/\/([^\s\/<>\[\](){}%]+)\s+(\d+)\s+\d+\s+R/g,x;v=dictOf(v);while((x=r.exec(v)))out[x[1]]=+x[2];return out}
+  function parseCMap(t){
+    var map={},x,r1=/beginbfchar([\s\S]*?)endbfchar/g;
+    function u(h){var s='';for(var j=0;j+3<h.length+1;j+=4){var c=parseInt(h.substr(j,4),16);if(!isNaN(c))s+=String.fromCharCode(c)}return s}
+    while((x=r1.exec(t))){var p,pr=/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g;while((p=pr.exec(x[1])))map[parseInt(p[1],16)]=u(p[2])}
+    var r2=/beginbfrange([\s\S]*?)endbfrange/g;
+    while((x=r2.exec(t))){var q,qr=/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]+>|\[[^\]]*\])/g;
+      while((q=qr.exec(x[1]))){var lo=parseInt(q[1],16),hi=parseInt(q[2],16),dst=q[3];
+        if(dst.charAt(0)==='['){var ar=dst.match(/<([0-9a-fA-F]+)>/g)||[];for(var a=0;a<ar.length&&lo+a<=hi;a++)map[lo+a]=u(ar[a].slice(1,-1))}
+        else{var base=u(dst.slice(1,-1));for(var c=lo;c<=hi;c++){var ch=base.charCodeAt(base.length-1)+(c-lo);map[c]=base.slice(0,-1)+String.fromCharCode(ch)}}}}
+    return map;
+  }
+  var FC={};
+  async function font(n){
+    if(FC[n]!==undefined)return FC[n];
+    var o=O[n],f={map:null,t0:false};
+    if(o){f.t0=/\/Subtype\s*\/Type0/.test(o.d);var tu=ref(o.d,'ToUnicode');if(tu&&O[tu]){var cb=await dec(O[tu]);if(cb)f.map=parseCMap(b2s(cb))}}
+    FC[n]=f;return f;
+  }
+  function dstr(bs,f){
+    var out='',j;
+    if(f&&f.t0){for(j=0;j+1<bs.length;j+=2){var c=(bs.charCodeAt(j)<<8)|bs.charCodeAt(j+1);out+=(f.map&&f.map[c]!==undefined)?f.map[c]:''}return out}
+    for(j=0;j<bs.length;j++){var b=bs.charCodeAt(j);out+=(f&&f.map&&f.map[b]!==undefined)?f.map[b]:String.fromCharCode(b)}
+    return out;
+  }
+  function mul(a,b){return [a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]]}
+  function tokens(s){
+    var T=[],p=0,n=s.length,c;
+    while(p<n){
+      c=s.charAt(p);
+      if(/\s/.test(c)){p++;continue}
+      if(c==='%'){while(p<n&&s.charAt(p)!=='\n'&&s.charAt(p)!=='\r')p++;continue}
+      if(c==='('){var dp=1,b='';p++;
+        while(p<n&&dp){var d=s.charAt(p);
+          if(d==='\\'){p++;var e=s.charAt(p);
+            if(/[0-7]/.test(e)){var o3=e;while(o3.length<3&&/[0-7]/.test(s.charAt(p+1))){p++;o3+=s.charAt(p)}b+=String.fromCharCode(parseInt(o3,8)&255)}
+            else if(e==='n')b+='\n';else if(e==='r')b+='\r';else if(e==='t')b+='\t';else if(e==='b')b+='\b';else if(e==='f')b+='\f';else if(e!=='\n'&&e!=='\r')b+=e;
+            p++;continue}
+          if(d==='(')dp++;else if(d===')'){dp--;if(!dp){p++;break}}
+          b+=d;p++}
+        T.push({t:'s',v:b});continue}
+      if(c==='<'){
+        if(s.charAt(p+1)==='<'){var dd=1;p+=2;while(p<n&&dd){if(s.substr(p,2)==='<<'){dd++;p+=2}else if(s.substr(p,2)==='>>'){dd--;p+=2}else p++}T.push({t:'d'});continue}
+        var q=s.indexOf('>',p),h=s.slice(p+1,q).replace(/\s/g,'');if(h.length%2)h+='0';var hb='';for(var j=0;j<h.length;j+=2)hb+=String.fromCharCode(parseInt(h.substr(j,2),16));T.push({t:'s',v:hb});p=q+1;continue}
+      if(c==='['){T.push({t:'['});p++;continue}
+      if(c===']'){T.push({t:']'});p++;continue}
+      if(c==='/'){var nm=/^\/[^\s\/<>\[\](){}%]*/.exec(s.slice(p,p+80))[0];T.push({t:'n',v:nm.slice(1)});p+=nm.length;continue}
+      var w=/^[^\s\/<>\[\](){}%]+/.exec(s.slice(p,p+40));if(!w){p++;continue}
+      p+=w[0].length;
+      if(/^[+\-.\d]/.test(w[0])&&!isNaN(parseFloat(w[0])))T.push({t:'#',v:parseFloat(w[0])});
+      else{
+        if(w[0]==='BI'){var ei=s.indexOf('EI',p);p=ei<0?n:ei+2;continue}
+        T.push({t:'o',v:w[0]});
+      }
+    }
+    return T;
+  }
+  var runs=[];
+  async function run(cs,res,depth){
+    if(!cs||depth>4)return;
+    var fonts=pairs(val(res,'Font')),xo=pairs(val(res,'XObject')),T=tokens(cs),st=[],ctm=[1,0,0,1,0,0],stk=[],tm=[1,0,0,1,0,0],lm=[1,0,0,1,0,0],fn=null,lead=0,x,i;
+    function pos(){return [tm[4]*ctm[0]+tm[5]*ctm[2]+ctm[4],tm[4]*ctm[1]+tm[5]*ctm[3]+ctm[5]]}
+    function nl(tx,ty){lm=mul([1,0,0,1,tx,ty],lm);tm=lm.slice()}
+    function show(t){if(!t)return;var p=pos();runs.push({x:p[0],y:p[1],s:t,i:runs.length})}
+    for(i=0;i<T.length;i++){
+      x=T[i];
+      if(x.t!=='o'){st.push(x);continue}
+      var op=x.v,a=st.map(function(z){return z.v});
+      if(op==='q')stk.push(ctm.slice());
+      else if(op==='Q'){if(stk.length)ctm=stk.pop()}
+      else if(op==='cm'&&a.length>=6)ctm=mul(a.slice(-6),ctm);
+      else if(op==='BT'){tm=[1,0,0,1,0,0];lm=[1,0,0,1,0,0]}
+      else if(op==='Tf'){fn=await font(fonts[a[a.length-2]])}
+      else if(op==='TL')lead=a[a.length-1]||0;
+      else if(op==='Td'&&a.length>=2)nl(a[a.length-2],a[a.length-1]);
+      else if(op==='TD'&&a.length>=2){lead=-a[a.length-1];nl(a[a.length-2],a[a.length-1])}
+      else if(op==='Tm'&&a.length>=6){tm=a.slice(-6);lm=tm.slice()}
+      else if(op==='T*')nl(0,-lead);
+      else if(op==='Tj'){var sv=st[st.length-1];if(sv&&sv.t==='s')show(dstr(sv.v,fn))}
+      else if(op==="'"){nl(0,-lead);var s1=st[st.length-1];if(s1&&s1.t==='s')show(dstr(s1.v,fn))}
+      else if(op==='"'){nl(0,-lead);var s2=st[st.length-1];if(s2&&s2.t==='s')show(dstr(s2.v,fn))}
+      else if(op==='TJ'){
+        var t='',j=st.length-1;while(j>=0&&st[j].t!=='[')j--;
+        for(j=j+1;j<st.length;j++){var z=st[j];if(z.t==='s')t+=dstr(z.v,fn);else if(z.t==='#'&&z.v<-250)t+=' '}
+        show(t);
+      }
+      else if(op==='Do'){
+        var nm=st[st.length-1],xn=nm&&xo[nm.v];
+        if(xn&&O[xn]&&/\/Subtype\s*\/Form/.test(O[xn].d)){var fb=await dec(O[xn]);if(fb){var fr=val(O[xn].d,'Resources');await run(b2s(fb),fr||res,depth+1)}}
+      }
+      st=[];
+    }
+  }
+  var pages=Object.keys(O).map(Number).sort(function(a,b){return a-b}).filter(function(n){return /\/Type\s*\/Page(?![A-Za-z])/.test(O[n].d)}).slice(0,3);
+  var out=[];
+  for(k=0;k<pages.length;k++){
+    runs=[];var pg=O[pages[k]].d,res=val(pg,'Resources'),par=pg,guard=0;
+    while(!res&&guard++<5){var pr=ref(par,'Parent');if(!pr||!O[pr])break;par=O[pr].d;res=val(par,'Resources')}
+    res=dictOf(res);
+    var cv=val(pg,'Contents'),cl=[];
+    if(cv.charAt(0)==='[')cv.replace(/(\d+)\s+\d+\s+R/g,function(_,n){cl.push(+n)});else{var rm=/^(\d+)\s+\d+\s+R/.exec(cv);if(rm)cl.push(+rm[1])}
+    var cs='';
+    for(i=0;i<cl.length;i++){var cb=await dec(O[cl[i]]);if(cb)cs+=b2s(cb)+'\n'}
+    await run(cs,res,0);
+    runs.sort(function(a,b){return Math.abs(a.y-b.y)<=2.5?(a.x-b.x||a.i-b.i):(b.y-a.y)});
+    var lines=[],cur=null;
+    runs.forEach(function(r){if(cur&&Math.abs(cur.y-r.y)<=2.5)cur.t.push(r);else{cur={y:r.y,t:[r]};lines.push(cur)}});
+    lines.forEach(function(l){l.t.sort(function(a,b){return a.x-b.x||a.i-b.i});out.push(l.t.map(function(r){return r.s.trim()}).filter(Boolean).join(' '))});
+  }
+  return out.join('\n');
+}
+
 function rbParse(txt){
   var lines=String(txt||'').split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean),AM=/(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*[,.]\s*(\d{2})(?!\d)/g;
   function amts(l){var out=[],m;AM.lastIndex=0;while((m=AM.exec(l))){var v=parseFloat(m[1].replace(/[.\s]/g,'')+'.'+m[2]);if(v>0&&v<100000)out.push(v)}return out}
-  var BAD=/subtotale|sub\s*totale|imponibile|\biva\b|imposta|resto|contant|sconto|prezzo|unitar|aliquota|di cui|punti|saldo|buono|litri|\blt\b/i,
+  var BAD=/subtotale|sub\s*totale|imponibile|\biva\b|imposta|resto|contant|sconto|prezzo|unitar|aliquota|di cui|punti|saldo|buono|litri|\blt\b|costo\s+di\s+servizio|servizio\s+easypark|commission/i,
       STRONG=/totale\s+complessivo|totale\s+da\s+pagare|da\s+pagare|importo\s+pagato|totale\s+pagato|totale\s+(euro|eur)\b|importo\s+totale|totale\s+documento|totale\s+€/i,
       MID=/\btotale\b|\btotal\b/i,WEAK=/importo|pagamento\s+elettronico|pagato|bancomat|carta/i,
+      LONE=/^[€\s]*(\d{1,3}(?:[.\s]\d{3})*|\d+)\s*[,.]\s*\d{2}\s*(€|eur|euro)?\s*$/i,
       best=null,all=[];
   lines.forEach(function(l,i){
     var a=amts(l);if(!a.length&&i+1<lines.length&&!BAD.test(lines[i+1]))a=amts(lines[i+1]).slice(0,1);
     if(!BAD.test(l)){a.forEach(function(v){all.push(v)})}
     if(BAD.test(l)&&!STRONG.test(l))return;
-    var pr=STRONG.test(l)?3:MID.test(l)?2:WEAK.test(l)?1:0;
+    var pr=STRONG.test(l)?3:MID.test(l)?2:(LONE.test(l)&&/€|eur/i.test(l))?2:WEAK.test(l)?1:0;
     if(!pr||!a.length)return;
     if(!best||pr>=best.p)best={p:pr,v:a[a.length-1]};
   });
@@ -1080,25 +1240,70 @@ function rbParse(txt){
   if(all.length)return {a:f(Math.max.apply(null,all)),how:'m'};
   return {a:'',how:''};
 }
+function rbDate(txt){
+  var MO={gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12},now=new Date(),lo=new Date(now.getFullYear()-3,now.getMonth(),now.getDate()),hi=new Date(now.getTime()+2*864e5),best=null;
+  String(txt||'').split(/\r?\n/).forEach(function(l,li){
+    var found=[],m,r1=/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4}|\d{2})(?!\d)/g,r2=/(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?,?\s+(\d{4})/gi,r3=/(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
+    while((m=r1.exec(l))){var y=+m[3];if(y<100)y+=2000;found.push([y,+m[2],+m[1]])}
+    while((m=r2.exec(l)))found.push([+m[3],MO[m[2].toLowerCase()],+m[1]]);
+    while((m=r3.exec(l)))found.push([+m[1],+m[2],+m[3]]);
+    found.forEach(function(f){
+      var d=new Date(f[0],f[1]-1,f[2]);if(d.getMonth()!==f[1]-1||d<lo||d>hi)return;
+      var pr=/inizio|ingresso|entrata|operazione|acquisto|scontrino|transazione|pagamento/i.test(l)?3:(/\b\d{1,2}:\d{2}\b/.test(l)?2:1);
+      if(!best||pr>best.p)best={p:pr,v:f[0]+'-'+('0'+f[1]).slice(-2)+'-'+('0'+f[2]).slice(-2)};
+    });
+  });
+  return best?best.v:'';
+}
+function rbPlate(txt){
+  var m=/(?:^|[^A-Za-z0-9])([A-Za-z]{2})\s?(\d{3})\s?([A-Za-z]{2})(?![A-Za-z0-9])/.exec(String(txt||''));
+  return m?(m[1]+m[2]+m[3]).toUpperCase():'';
+}
+function rbDesc(txt){
+  var t=String(txt||'').toLowerCase();
+  if(/pedaggio|autostrad|casello|telepass|viacard/.test(t))return 'Pedaggio';
+  if(/easypark/.test(t))return 'Parcheggio EasyPark';
+  if(/parkimeter|mycicero|strisce\s+blu|parcheggio|parking|\bsosta\b|\bzona\s*\d/.test(t))return 'Parcheggio';
+  if(/carburante|benzina|gasolio|diesel|\bgpl\b|erogat|self\s*service/.test(t))return 'Carburante';
+  if(/ristorante|trattoria|pizzeria|osteria|tavola calda|\bpranzo\b|\bcena\b|\bbar\b|caff[eè]|coperto/.test(t))return 'Pasto';
+  if(/trenitalia|italo|biglietto|\bmetro\b|\batm\b/.test(t))return 'Biglietto';
+  return '';
+}
+function rbParseAll(txt){var r=rbParse(txt);r.d=rbDate(txt);r.pl=rbPlate(txt);r.t=rbDesc(txt);return r}
 async function rbOcrOne(r){
   var rec=await fGet(r.fid);if(!rec||!rec.blob)throw new Error('nofile');
-  var cv=await rbPrep(rec.blob),w=await rbWorker(),res=await rbTO(w.recognize(cv),120000,'timeout');
-  return rbParse((res&&res.data&&res.data.text)||'');
+  var txt='';
+  if(/pdf/i.test(rec.mime||r.mime||'')){
+    try{txt=await pdfText(new Uint8Array(await rec.blob.arrayBuffer()),rbInflate)}catch(e){throw new Error('pdf')}
+    if(!txt.replace(/\s/g,''))throw new Error('nopdftext');
+  }else{
+    var cv=await rbPrep(rec.blob),w=await rbWorker(),res=await rbTO(w.recognize(cv),120000,'timeout');
+    txt=(res&&res.data&&res.data.text)||'';
+  }
+  return rbParseAll(txt);
 }
+function rbAuto(r){if(typeof r.auto==='string')r.auto={a:r.auto};if(!r.auto||typeof r.auto!=='object')r.auto={};return r.auto}
+function rbAutoClean(r,k){var A=rbAuto(r);delete A[k];if(!Object.keys(A).length)delete r.auto}
+function rbCanRead(r){return r.fid&&(/^image\//.test(r.mime||'')||/pdf/i.test(r.mime||''))}
 function rbNote(r){
-  var st=rbSt[r.id],t='';
+  var st=rbSt[r.id],t='',A=(r.auto&&typeof r.auto==='object')?r.auto:(typeof r.auto==='string'?{a:r.auto}:{});
   if(st==='q')t='⏳ In coda per la lettura automatica…';
-  else if(st==='r')t='🔍 Leggo l’importo dal file… (la prima volta può volerci un po’)';
+  else if(st==='r')t='🔍 Leggo i dati dal file… (per le foto, la prima volta può volerci un po’)';
   else if(rbErr[r.id])t='⚠ '+rbErr[r.id];
-  else if(r.auto==='t')t='🔍 Importo letto in automatico (da «totale»): controllalo e correggilo se serve';
-  else if(r.auto==='m')t='🔍 Stima automatica (l’importo più alto trovato): controllala e correggi se serve';
-  var btn=(r.fid&&/^image\//.test(r.mime||'')&&!st)?'<button data-rread="'+esc(r.id)+'" class="xb" style="min-height:36px;font-size:.8rem;margin-top:4px">🔍 Leggi l’importo dal file</button>':'';
+  else{
+    var it=[];if(A.a)it.push(A.a==='m'?'importo (stima)':'importo');if(A.d)it.push('data');if(A.p)it.push('targa');if(A.t)it.push('descrizione');
+    if(it.length)t='🔍 Letto in automatico: '+it.join(', ')+'. Controlla e correggi se serve.';
+  }
+  var btn=(rbCanRead(r)&&!st)?'<button data-rread="'+esc(r.id)+'" class="xb" style="min-height:36px;font-size:.8rem;margin-top:4px">🔍 Leggi i dati dal file</button>':'';
   return (t?'<div'+(rbErr[r.id]?' style="color:var(--warn)"':'')+'>'+t+'</div>':'')+btn;
 }
+var rbPend=false;
+function rbTyping(){var a=document.activeElement;return !!(a&&a.closest&&a.closest('#rblist')&&/^(INPUT|TEXTAREA)$/.test(a.tagName))}
+function rbMove(id){if(rbTyping()){rbPend=true;return}rbRender();var c=document.querySelector('#rblist [data-rid="'+id+'"]');if(c)c.scrollIntoView({block:'nearest'})}
 function rbNoteUi(id){
   var r=rbById(id),c=document.querySelector('#rblist [data-rid="'+id+'"]');if(!r||!c)return;
   var n=c.querySelector('.rbn');if(n)n.innerHTML=rbNote(r);
-  var a=c.querySelector('[data-rf=a]');if(a&&document.activeElement!==a&&a.value!==(r.a||''))a.value=r.a||'';
+  [['a',r.a],['pl',r.pl],['t',r.t],['d',r.d]].forEach(function(z){var i=c.querySelector('[data-rf='+z[0]+']');if(i&&document.activeElement!==i&&i.value!==(z[1]||''))i.value=z[1]||''});
   rbLive(r.d.slice(0,7));
 }
 function rbOcrAdd(id){if(rbSt[id])return;rbSt[id]='q';delete rbErr[id];rbQ.push(id);rbNoteUi(id);if(!rbBusy)rbOcrLoop()}
@@ -1110,13 +1315,20 @@ async function rbOcrLoop(){
     if(Date.now()<rbOff){rbErr[id]='Lettura automatica non disponibile (serve internet la prima volta): scrivi tu l’importo.';delete rbSt[id];delete rbForce[id];rbNoteUi(id);continue}
     rbSt[id]='r';rbNoteUi(id);
     try{
-      var res=await rbOcrOne(r);
-      if(res.a){if(!r.a||rbForce[id]){r.a=res.a;r.auto=res.how}}
-      else rbErr[id]='Non ho trovato l’importo nella foto: scrivilo tu.';
+      var res=await rbOcrOne(r),A=rbAuto(r),got=0,mv=false;
+      if(res.a&&(!r.a||A.a||rbForce[id])){r.a=res.a;A.a=res.how;got++}
+      if(res.d&&(!r.dm||A.d)){if(res.d!==r.d){r.d=res.d;mv=true}A.d=1;got++}
+      if(res.pl&&(!r.pl||A.p)){r.pl=res.pl;A.p=1;got++}
+      if(res.t&&(!r.t||A.t)){r.t=res.t;A.t=1;got++}
+      if(!Object.keys(A).length)delete r.auto;
+      if(!res.a&&!res.d&&!res.pl&&!res.t)rbErr[id]='Non ho trovato dati utili nel file: scrivili tu.';
+      else if(!res.a)rbErr[id]='Non ho trovato l’importo: scrivilo tu.';
+      if(mv){rbOpen[r.d.slice(0,7)]=true;rbMove(id)}
     }catch(e){
       var m=e&&e.message;
       if(m==='offline'){rbOff=Date.now()+60000;rbErr[id]='Lettura automatica non disponibile (serve internet la prima volta): scrivi tu l’importo.'}
       else if(m==='timeout')rbErr[id]='La lettura ha impiegato troppo: scrivi tu l’importo.';
+      else if(m==='nopdftext')rbErr[id]='Questo PDF non contiene testo leggibile (è una scansione?): scrivi tu i dati.';
       else rbErr[id]='Non riesco a leggere questo file: scrivi tu l’importo.';
     }
     delete rbSt[id];delete rbForce[id];save();rbNoteUi(id);
@@ -1125,22 +1337,25 @@ async function rbOcrLoop(){
 }
 
 var RBL=document.getElementById('rblist');
+RBL.addEventListener('focusout',function(){setTimeout(function(){if(rbPend&&!rbTyping()){rbPend=false;rbRender()}},60)});
 RBL.addEventListener('toggle',function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-rbm');if(m)rbOpen[m]=e.target.open},true);
 function rbById(id){return db.rimb.filter(function(x){return x.id===id})[0]}
 RBL.addEventListener('input',function(e){
   var f=e.target.getAttribute('data-rf');if(!f||f==='d')return;
   var c=e.target.closest('[data-rid]'),r=rbById(c.getAttribute('data-rid'));if(!r)return;
-  r[f]=e.target.value;if(f==='a'){delete r.auto;delete rbErr[r.id]}save();if(f==='a'){rbLive(r.d.slice(0,7));rbNoteUi(r.id)}
+  r[f]=f==='pl'?e.target.value.toUpperCase().replace(/\s+/g,''):e.target.value;
+  var K={a:'a',t:'t',pl:'p'}[f];if(K)rbAutoClean(r,K);if(f==='a')delete rbErr[r.id];
+  save();if(f==='a')rbLive(r.d.slice(0,7));if(K)rbNoteUi(r.id);
 });
 RBL.addEventListener('change',function(e){
   if(e.target.getAttribute('data-rf')!=='d')return;
   var c=e.target.closest('[data-rid]'),r=rbById(c.getAttribute('data-rid'));if(!r||!e.target.value)return;
-  r.d=e.target.value;rbOpen[r.d.slice(0,7)]=true;save();rbRender();rbFocus(r.id,'[data-rf=t]');
+  r.d=e.target.value;r.dm=1;rbAutoClean(r,'d');rbOpen[r.d.slice(0,7)]=true;save();rbRender();rbFocus(r.id,'[data-rf=t]');
 });
 function rbName(r,i){var ext=/pdf/.test(r.mime||'')?'pdf':'jpg';return 'ricevuta-'+r.d+'-'+(i+1)+'.'+ext}
 function rbSel(m,inc){return rbBy()[m].filter(function(r){return inc||!r.paid})}
 function rbPdf(m,L){
-  var a=rbSum(L),rows=L.map(function(r){return [D(r.d),r.t||'(senza descrizione)',E(num(r.a)),r.paid?'Preso il '+it(r.pd||r.d):'Da prendere']});
+  var a=rbSum(L),rows=L.map(function(r){return [D(r.d),(r.t||'(senza descrizione)')+(r.pl?' · '+r.pl:''),E(num(r.a)),r.paid?'Preso il '+it(r.pd||r.d):'Da prendere']});
   rows.push({b:true,c:['TOTALE','',E(a.t),'']});
   var s0=rbSum(L.filter(function(r){return r.paid}));if(s0.t>0)rows.push({b:true,c:['Già presi','',E(a.p),'']});
   rows.push({b:true,c:['DA PRENDERE','',E(a.d),'']});
@@ -1148,7 +1363,7 @@ function rbPdf(m,L){
 }
 function rbText(m,L){
   var a=rbSum(L);
-  return 'Rimborsi spese – '+MN[+m.slice(5)-1]+' '+m.slice(0,4)+(db.firma?'\nTecnico: '+db.firma:'')+'\n\n'+L.map(function(r){return dm(r.d)+(r.t?' – '+r.t:'')+': '+(num(r.a)>0?money(num(r.a)):'importo da indicare')}).join('\n')+'\n\nTotale da rimborsare: '+money(a.t)+(a.p>0?' (di cui già presi '+money(a.p)+')':'');
+  return 'Rimborsi spese – '+MN[+m.slice(5)-1]+' '+m.slice(0,4)+(db.firma?'\nTecnico: '+db.firma:'')+'\n\n'+L.map(function(r){return dm(r.d)+(r.t?' – '+r.t:'')+(r.pl?' ('+r.pl+')':'')+': '+(num(r.a)>0?money(num(r.a)):'importo da indicare')}).join('\n')+'\n\nTotale da rimborsare: '+money(a.t)+(a.p>0?' (di cui già presi '+money(a.p)+')':'');
 }
 async function rbSend(m){
   var inc=document.getElementById('rbinc').checked,L=rbSel(m,inc);
