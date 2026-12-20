@@ -343,6 +343,11 @@ button:disabled{opacity:.45;box-shadow:none!important}
 .zs.a{color:var(--str);border-color:var(--str);background:color-mix(in srgb,var(--str) 12%,transparent)}
 .zs.g{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
 #zall{display:none!important}
+.rbt{display:flex;gap:10px;align-items:center}
+.rbth{width:56px;height:56px;min-height:56px;flex:none;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:1.5rem;overflow:hidden}
+.rbc.paid{opacity:.72}
+.rbb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rbb button{min-height:42px;padding:0 4px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -627,6 +632,17 @@ button:disabled{opacity:.45;box-shadow:none!important}
       <div id="dst" class="help"></div>
       <div id="dlist" style="display:grid;gap:8px"></div>
     </div></div>
+  <div class="sp" id="sp-rimborsi" data-ic="💶" data-t="Rimborsi" data-d="Spese da farti rimborsare" data-g="Archivio" hidden><div class="sbar"><button data-spb>‹ Archivio</button><b class="spt">Rimborsi</b></div><div class="dbody">
+      <div class="card" id="rbtop" style="margin:0"></div>
+      <div class="g2" style="margin:0"><button id="rbadd" class="pri">📷 Aggiungi con foto o file</button><button id="rbman">✍️ Aggiungi a mano</button></div>
+      <input type="file" id="rbf" accept="image/*,application/pdf,.pdf" multiple hidden>
+      <div class="help">Per ogni rimborso scrivi cosa è e l’importo: i totali del mese si calcolano da soli. Il file (foto dello scontrino o PDF) resta salvato sul telefono.</div>
+      <label class="chk k"><input type="checkbox" id="rbocr" checked> Leggi l’importo in automatico dalle foto</label>
+      <div class="help">Il testo della foto si legge sul telefono, le foto non vengono inviate a nessuno. La prima volta serve internet per scaricare il lettore (alcuni MB), poi resta salvato. Il risultato va sempre controllato: puoi correggere l’importo a mano.</div>
+      <label class="f">Email a cui mandarli (facoltativo)<input id="rbmail" type="email" inputmode="email" autocomplete="email" placeholder="es. amministrazione@azienda.it"></label>
+      <label class="chk k"><input type="checkbox" id="rbinc"> Nell’invio includi anche quelli già presi</label>
+      <div id="rblist" style="display:grid;gap:8px"></div>
+    </div></div>
 </section>
 
 
@@ -688,7 +704,7 @@ var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 var KEY='rapporto-giornaliero-v1', db={days:{},fest:{},firma:'',set:{}}, cur='', mcur='', op=[];
 try{var s=localStorage.getItem(KEY); if(s) db=JSON.parse(s)}catch(e){}
 db.days=db.days||{}; db.fest=db.fest||{}; db.set=Object.assign({ord:'',pf:'',pff:'',tra:'',alt:'',tr:''},db.set||{});
-db.zones=Array.isArray(db.zones)?db.zones:[];db.docs=Array.isArray(db.docs)?db.docs:[];db.geo=db.geo||{};db.pin=db.pin||null;db.closed=db.closed||{};
+db.zones=Array.isArray(db.zones)?db.zones:[];db.docs=Array.isArray(db.docs)?db.docs:[];db.geo=db.geo||{};db.pin=db.pin||null;db.closed=db.closed||{};db.rimb=Array.isArray(db.rimb)?db.rimb:[];
 var DEF={ord:'13,32219',pf:'25',pff:'55',tra:'46,48',alt:'',tr:'14,5'};
 if(!db.set.v){Object.keys(DEF).forEach(function(k){if(!db.set[k])db.set[k]=DEF[k]});db.set.v=2}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){msg('Salvataggio non disponibile in questo browser')}}
@@ -918,6 +934,254 @@ document.getElementById('crlist').addEventListener('click',async function(e){
   }catch(x){if(!x||x.name!=='AbortError')msg('Non riesco a creare il PDF')}
 });
 
+/* ---- Rimborsi ---- */
+var rbOpen={},rbMode='new',rbAtt=null,rbUrls={};
+function rbSum(L){var t=0,pd=0,nm=0;L.forEach(function(r){var a=num(r.a);if(!(a>0))nm++;t+=a;if(r.paid)pd+=a});return {t:t,p:pd,d:t-pd,nm:nm}}
+function rbBy(){var by={};db.rimb.forEach(function(r){var m=r.d.slice(0,7);(by[m]=by[m]||[]).push(r)});Object.keys(by).forEach(function(m){by[m].sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0})});return by}
+function rbTopHtml(){
+  var a=rbSum(db.rimb);
+  if(!db.rimb.length)return '<b>Nessun rimborso</b><div class="help">Tocca “Aggiungi con foto o file” per cominciare.</div>';
+  return '<b>Da prendere in tutto</b><div class="big money" style="font-size:1.6rem;font-weight:700;color:var(--acc)">'+money(a.d)+'</div><div class="help">Totale '+money(a.t)+' · già presi '+money(a.p)+' · '+db.rimb.length+(db.rimb.length===1?' voce':' voci')+(a.nm?' · <b style="color:var(--warn)">'+a.nm+(a.nm===1?' senza importo':' senza importo')+'</b>':'')+'</div>';
+}
+function rbMonthLine(m,L){var a=rbSum(L);return MN[+m.slice(5)-1]+' '+m.slice(0,4)+' · '+L.length+(L.length===1?' voce':' voci')+' · da prendere '+money(a.d)}
+function rbMonthTot(L){var a=rbSum(L);return 'Totale '+money(a.t)+' · presi '+money(a.p)+' · <b>da prendere '+money(a.d)+'</b>'+(a.nm?'<br><span style="color:var(--warn)">'+a.nm+(a.nm===1?' voce senza importo':' voci senza importo')+'</span>':'')}
+function rbRender(){
+  var by=rbBy(),ms=Object.keys(by).sort(),h='';
+  document.getElementById('rbtop').innerHTML=rbTopHtml();
+  var ml=document.getElementById('rbmail');if(document.activeElement!==ml)ml.value=db.cfg.rimbMail||'';
+  document.getElementById('rbocr').checked=db.cfg.rimbOcr!==false;
+  ms.forEach(function(m,mi){
+    var L=by[m],op=(m in rbOpen)?rbOpen[m]:(mi===ms.length-1),body='';
+    L.forEach(function(r){
+      body+='<div class="card rbc'+(r.paid?' paid':'')+'" data-rid="'+esc(r.id)+'" style="margin:0 0 8px"><div class="rbt">'+
+        (r.fid?'<button class="rbth" data-ropen="'+esc(r.fid)+'" aria-label="Apri il file">'+(/^image\//.test(r.mime||'')?'<img data-rbph="'+esc(r.fid)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:9px">':'📄')+'</button>':'<span class="rbth" style="cursor:default;opacity:.6">🧾</span>')+
+        '<input data-rf="t" placeholder="Cosa è (es. pranzo, pedaggio)" value="'+esc(r.t||'')+'" aria-label="Descrizione"></div>'+
+        '<div class="g2" style="margin:0"><label class="f">Data<input type="date" data-rf="d" value="'+esc(r.d)+'"></label><label class="f">Importo (€)<input data-rf="a" inputmode="decimal" placeholder="0,00" value="'+esc(r.a||'')+'"></label></div>'+
+        '<div class="help rbn" style="margin:0">'+rbNote(r)+'</div>'+
+        (r.paid?'<div class="help" style="color:var(--ok);font-weight:bold">✔ Preso il '+it(r.pd||r.d)+'</div>':'')+
+        '<div class="rbb"><button data-rpaid="'+esc(r.id)+'"'+(r.paid?'':' class="pri"')+'>'+(r.paid?'↩ Non preso':'✔ Preso')+'</button>'+
+        (r.fid?'<button data-ropen="'+esc(r.fid)+'">Apri file</button>':'<button data-rattach="'+esc(r.id)+'">Allega file</button>')+
+        '<button data-rdel="'+esc(r.id)+'" style="color:var(--warn)">Elimina</button></div></div>';
+    });
+    h+='<details class="dsec" data-rbm="'+m+'"'+(op?' open':'')+'><summary data-rbsm="'+m+'">'+rbMonthLine(m,L)+'</summary><div style="padding:0 10px 10px"><div class="help" data-rbtm="'+m+'">'+rbMonthTot(L)+'</div>'+
+      '<button class="pri" data-rmsend="'+m+'" style="width:100%;margin:8px 0 6px">✉️ Invia per email</button>'+
+      '<div class="g2" style="margin:0 0 10px"><button data-rmpdf="'+m+'">📄 PDF del mese</button><button data-rmall="'+m+'">✔ Tutti presi</button></div>'+body+'</div></details>';
+  });
+  document.getElementById('rblist').innerHTML=h;
+  rbThumbs();
+}
+function rbThumbs(){
+  Array.prototype.forEach.call(document.querySelectorAll('#rblist img[data-rbph]'),function(im){
+    var id=im.getAttribute('data-rbph');
+    if(rbUrls[id]){im.src=rbUrls[id];return}
+    fGet(id).then(function(r){if(r&&r.blob){rbUrls[id]=URL.createObjectURL(r.blob);im.src=rbUrls[id]}}).catch(function(){});
+  });
+}
+function rbLive(m){
+  var by=rbBy(),L=by[m]||[];
+  document.getElementById('rbtop').innerHTML=rbTopHtml();
+  var a=document.querySelector('[data-rbsm="'+m+'"]'),b=document.querySelector('[data-rbtm="'+m+'"]');
+  if(a)a.textContent=rbMonthLine(m,L);if(b)b.innerHTML=rbMonthTot(L);
+}
+function rbNew(extra){
+  var r=Object.assign({id:rid(),d:iso(new Date()),t:'',a:'',fid:'',mime:'',fn:'',paid:false,pd:''},extra||{});
+  db.rimb.push(r);rbOpen[r.d.slice(0,7)]=true;return r;
+}
+async function rbSaveFile(f){
+  var img=/^image\//.test(f.type),blob=f,mime=f.type||'application/pdf';
+  if(img){blob=await imgShrink(f,2200,.85);mime='image/jpeg'}
+  var id=rid();await fPut({id:id,name:f.name||('ricevuta-'+id),mime:mime,blob:blob});
+  return {fid:id,mime:mime,fn:f.name||''};
+}
+function rbFocus(id,sel){
+  var c=document.querySelector('#rblist [data-rid="'+id+'"]');if(!c)return;
+  c.scrollIntoView({block:'center'});var i=c.querySelector(sel);if(i)i.focus();
+}
+document.getElementById('rbadd').onclick=function(){rbMode='new';document.getElementById('rbf').click()};
+document.getElementById('rbman').onclick=function(){var r=rbNew();save();rbRender();rbFocus(r.id,'[data-rf=t]')};
+document.getElementById('rbf').onchange=async function(e){
+  var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value='';if(!fs.length)return;
+  msg('Salvo '+(fs.length===1?'il file':fs.length+' file')+'…');
+  var first=null,n=0;
+  try{
+    if(rbMode==='attach'){
+      var r0=db.rimb.filter(function(x){return x.id===rbAtt})[0];
+      if(r0){var o=await rbSaveFile(fs[0]);r0.fid=o.fid;r0.mime=o.mime;r0.fn=o.fn;persistStore();save();rbRender();msg('File allegato');if(db.cfg.rimbOcr&&!r0.a&&/^image\//.test(o.mime))rbOcrAdd(r0.id)}
+    }else{
+      var rd=[];
+      for(var i=0;i<fs.length;i++){var o2=await rbSaveFile(fs[i]),r=rbNew({fid:o2.fid,mime:o2.mime,fn:o2.fn});if(!first)first=r;n++;if(db.cfg.rimbOcr&&/^image\//.test(o2.mime))rd.push(r.id)}
+      persistStore();save();rbRender();
+      if(first&&!rd.length)rbFocus(first.id,'[data-rf=a]');
+      else if(first)first=null;
+      rd.forEach(rbOcrAdd);
+      msg(n+(n===1?' rimborso aggiunto':' rimborsi aggiunti')+(rd.length?': leggo gli importi, poi controllali':': scrivi gli importi'));
+    }
+  }catch(x){msg('Non riesco a salvare il file: spazio insufficiente o archivio non disponibile')}
+  rbMode='new';
+};
+document.getElementById('rbocr').onchange=function(e){db.cfg.rimbOcr=e.target.checked;save()};
+document.getElementById('rbmail').oninput=function(e){db.cfg.rimbMail=e.target.value.trim();save()};
+/* ---- lettura automatica dell'importo (OCR sul telefono) ---- */
+var rbSt={},rbErr={},rbForce={},rbQ=[],rbBusy=false,rbOff=0,tessP=null,tessW=null;
+function rbTO(p,ms,m){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(m||'timeout'))},ms)})])}
+function loadTess(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(tessP)return tessP;
+  tessP=new Promise(function(res,rej){
+    var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload=function(){window.Tesseract?res(window.Tesseract):rej(new Error('offline'))};
+    sc.onerror=function(){sc.remove();rej(new Error('offline'))};
+    document.head.appendChild(sc);
+  }).catch(function(e){tessP=null;throw e});
+  return tessP;
+}
+async function rbWorker(){
+  if(tessW)return tessW;
+  var T=await rbTO(loadTess(),40000,'offline');
+  tessW=await rbTO(T.createWorker('ita'),150000,'timeout');
+  return tessW;
+}
+function rbPrep(blob){
+  return new Promise(function(res,rej){
+    var im=new Image(),u=URL.createObjectURL(blob);
+    im.onload=function(){
+      var k=Math.min(1,2000/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');
+      c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+      try{
+        var d=x.getImageData(0,0,w,h),q=d.data,lo=255,hi=0,i;
+        for(i=0;i<q.length;i+=4){var g=(q[i]*.299+q[i+1]*.587+q[i+2]*.114)|0;q[i]=g;if(g<lo)lo=g;if(g>hi)hi=g}
+        var rg=Math.max(40,hi-lo);
+        for(i=0;i<q.length;i+=4){var v=Math.max(0,Math.min(255,((q[i]-lo)*255/rg)|0));q[i]=q[i+1]=q[i+2]=v}
+        x.putImageData(d,0,0);
+      }catch(e){}
+      res(c);
+    };
+    im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u;
+  });
+}
+function rbParse(txt){
+  var lines=String(txt||'').split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean),AM=/(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*[,.]\s*(\d{2})(?!\d)/g;
+  function amts(l){var out=[],m;AM.lastIndex=0;while((m=AM.exec(l))){var v=parseFloat(m[1].replace(/[.\s]/g,'')+'.'+m[2]);if(v>0&&v<100000)out.push(v)}return out}
+  var BAD=/subtotale|sub\s*totale|imponibile|\biva\b|imposta|resto|contant|sconto|prezzo|unitar|aliquota|di cui|punti|saldo|buono|litri|\blt\b/i,
+      STRONG=/totale\s+complessivo|totale\s+da\s+pagare|da\s+pagare|importo\s+pagato|totale\s+pagato|totale\s+(euro|eur)\b|importo\s+totale|totale\s+documento|totale\s+€/i,
+      MID=/\btotale\b|\btotal\b/i,WEAK=/importo|pagamento\s+elettronico|pagato|bancomat|carta/i,
+      best=null,all=[];
+  lines.forEach(function(l,i){
+    var a=amts(l);if(!a.length&&i+1<lines.length&&!BAD.test(lines[i+1]))a=amts(lines[i+1]).slice(0,1);
+    if(!BAD.test(l)){a.forEach(function(v){all.push(v)})}
+    if(BAD.test(l)&&!STRONG.test(l))return;
+    var pr=STRONG.test(l)?3:MID.test(l)?2:WEAK.test(l)?1:0;
+    if(!pr||!a.length)return;
+    if(!best||pr>=best.p)best={p:pr,v:a[a.length-1]};
+  });
+  function f(v){return v.toFixed(2).replace('.',',')}
+  if(best&&best.p>=2)return {a:f(best.v),how:'t'};
+  if(best)return {a:f(best.v),how:'m'};
+  if(all.length)return {a:f(Math.max.apply(null,all)),how:'m'};
+  return {a:'',how:''};
+}
+async function rbOcrOne(r){
+  var rec=await fGet(r.fid);if(!rec||!rec.blob)throw new Error('nofile');
+  var cv=await rbPrep(rec.blob),w=await rbWorker(),res=await rbTO(w.recognize(cv),120000,'timeout');
+  return rbParse((res&&res.data&&res.data.text)||'');
+}
+function rbNote(r){
+  var st=rbSt[r.id],t='';
+  if(st==='q')t='⏳ In coda per la lettura automatica…';
+  else if(st==='r')t='🔍 Leggo l’importo dal file… (la prima volta può volerci un po’)';
+  else if(rbErr[r.id])t='⚠ '+rbErr[r.id];
+  else if(r.auto==='t')t='🔍 Importo letto in automatico (da «totale»): controllalo e correggilo se serve';
+  else if(r.auto==='m')t='🔍 Stima automatica (l’importo più alto trovato): controllala e correggi se serve';
+  var btn=(r.fid&&/^image\//.test(r.mime||'')&&!st)?'<button data-rread="'+esc(r.id)+'" class="xb" style="min-height:36px;font-size:.8rem;margin-top:4px">🔍 Leggi l’importo dal file</button>':'';
+  return (t?'<div'+(rbErr[r.id]?' style="color:var(--warn)"':'')+'>'+t+'</div>':'')+btn;
+}
+function rbNoteUi(id){
+  var r=rbById(id),c=document.querySelector('#rblist [data-rid="'+id+'"]');if(!r||!c)return;
+  var n=c.querySelector('.rbn');if(n)n.innerHTML=rbNote(r);
+  var a=c.querySelector('[data-rf=a]');if(a&&document.activeElement!==a&&a.value!==(r.a||''))a.value=r.a||'';
+  rbLive(r.d.slice(0,7));
+}
+function rbOcrAdd(id){if(rbSt[id])return;rbSt[id]='q';delete rbErr[id];rbQ.push(id);rbNoteUi(id);if(!rbBusy)rbOcrLoop()}
+async function rbOcrLoop(){
+  rbBusy=true;
+  while(rbQ.length){
+    var id=rbQ.shift(),r=rbById(id);
+    if(!r){delete rbSt[id];continue}
+    if(Date.now()<rbOff){rbErr[id]='Lettura automatica non disponibile (serve internet la prima volta): scrivi tu l’importo.';delete rbSt[id];delete rbForce[id];rbNoteUi(id);continue}
+    rbSt[id]='r';rbNoteUi(id);
+    try{
+      var res=await rbOcrOne(r);
+      if(res.a){if(!r.a||rbForce[id]){r.a=res.a;r.auto=res.how}}
+      else rbErr[id]='Non ho trovato l’importo nella foto: scrivilo tu.';
+    }catch(e){
+      var m=e&&e.message;
+      if(m==='offline'){rbOff=Date.now()+60000;rbErr[id]='Lettura automatica non disponibile (serve internet la prima volta): scrivi tu l’importo.'}
+      else if(m==='timeout')rbErr[id]='La lettura ha impiegato troppo: scrivi tu l’importo.';
+      else rbErr[id]='Non riesco a leggere questo file: scrivi tu l’importo.';
+    }
+    delete rbSt[id];delete rbForce[id];save();rbNoteUi(id);
+  }
+  rbBusy=false;
+}
+
+var RBL=document.getElementById('rblist');
+RBL.addEventListener('toggle',function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-rbm');if(m)rbOpen[m]=e.target.open},true);
+function rbById(id){return db.rimb.filter(function(x){return x.id===id})[0]}
+RBL.addEventListener('input',function(e){
+  var f=e.target.getAttribute('data-rf');if(!f||f==='d')return;
+  var c=e.target.closest('[data-rid]'),r=rbById(c.getAttribute('data-rid'));if(!r)return;
+  r[f]=e.target.value;if(f==='a'){delete r.auto;delete rbErr[r.id]}save();if(f==='a'){rbLive(r.d.slice(0,7));rbNoteUi(r.id)}
+});
+RBL.addEventListener('change',function(e){
+  if(e.target.getAttribute('data-rf')!=='d')return;
+  var c=e.target.closest('[data-rid]'),r=rbById(c.getAttribute('data-rid'));if(!r||!e.target.value)return;
+  r.d=e.target.value;rbOpen[r.d.slice(0,7)]=true;save();rbRender();rbFocus(r.id,'[data-rf=t]');
+});
+function rbName(r,i){var ext=/pdf/.test(r.mime||'')?'pdf':'jpg';return 'ricevuta-'+r.d+'-'+(i+1)+'.'+ext}
+function rbSel(m,inc){return rbBy()[m].filter(function(r){return inc||!r.paid})}
+function rbPdf(m,L){
+  var a=rbSum(L),rows=L.map(function(r){return [D(r.d),r.t||'(senza descrizione)',E(num(r.a)),r.paid?'Preso il '+it(r.pd||r.d):'Da prendere']});
+  rows.push({b:true,c:['TOTALE','',E(a.t),'']});
+  var s0=rbSum(L.filter(function(r){return r.paid}));if(s0.t>0)rows.push({b:true,c:['Già presi','',E(a.p),'']});
+  rows.push({b:true,c:['DA PRENDERE','',E(a.d),'']});
+  return pdfBuild([{sheet:'Rimborsi',title:'Rimborsi spese – '+MN[+m.slice(5)-1]+' '+m.slice(0,4),sub:L.length+(L.length===1?' voce':' voci'),head:['Data','Descrizione','Importo','Stato'],rows:rows,hasTotal:true}],'Creato il '+it(iso(new Date()))+(db.firma?' · Tecnico: '+db.firma:''));
+}
+function rbText(m,L){
+  var a=rbSum(L);
+  return 'Rimborsi spese – '+MN[+m.slice(5)-1]+' '+m.slice(0,4)+(db.firma?'\nTecnico: '+db.firma:'')+'\n\n'+L.map(function(r){return dm(r.d)+(r.t?' – '+r.t:'')+': '+(num(r.a)>0?money(num(r.a)):'importo da indicare')}).join('\n')+'\n\nTotale da rimborsare: '+money(a.t)+(a.p>0?' (di cui già presi '+money(a.p)+')':'');
+}
+async function rbSend(m){
+  var inc=document.getElementById('rbinc').checked,L=rbSel(m,inc);
+  if(!L.length){msg('Non ci sono rimborsi da inviare in questo mese');return}
+  var mail=db.cfg.rimbMail||'';
+  if(mail){try{navigator.clipboard.writeText(mail).catch(function(){})}catch(x){}}
+  msg('Preparo gli allegati…');
+  try{
+    var files=[new File([rbPdf(m,L)],'rimborsi-'+m+'.pdf',{type:'application/pdf'})];
+    for(var i=0;i<L.length;i++){var r=L[i];if(!r.fid)continue;var rec=await fGet(r.fid);if(rec&&rec.blob)files.push(new File([rec.blob],rbName(r,i),{type:rec.mime||r.mime}))}
+    var title='Rimborsi spese '+MN[+m.slice(5)-1]+' '+m.slice(0,4),text=rbText(m,L);
+    if(navigator.canShare&&navigator.canShare({files:files})){
+      await navigator.share({files:files,title:title,text:text});
+      if(mail)msg('Indirizzo copiato: incollalo nel campo “A”');
+    }else{
+      report(await saveFile('rimborsi-'+m+'.pdf',files[0],'application/pdf'),'PDF salvato in Download: allegalo all’email');
+      location.href='mailto:'+encodeURIComponent(mail).replace(/%40/g,'@')+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text);
+    }
+  }catch(x){if(!x||x.name!=='AbortError')msg('Non riesco a preparare l’invio')}
+}
+RBL.addEventListener('click',async function(e){
+  var t=e.target.closest('button');if(!t)return;
+  var g=function(k){return t.getAttribute(k)},id;
+  if((id=g('data-ropen'))){docOpen(id);return}
+  if((id=g('data-rpaid'))){var r=rbById(id);if(r){r.paid=!r.paid;r.pd=r.paid?iso(new Date()):'';save();rbRender()}return}
+  if((id=g('data-rread'))){var rr=rbById(id);if(!rr)return;if(rr.a&&!rr.auto&&!confirm('Sostituire l’importo che hai scritto con quello letto dal file?'))return;rbForce[id]=1;rbOcrAdd(id);return}
+  if((id=g('data-rattach'))){rbMode='attach';rbAtt=id;document.getElementById('rbf').click();return}
+  if((id=g('data-rdel'))){var r2=rbById(id);if(r2&&confirm('Eliminare questo rimborso'+(r2.fid?' e il suo file':'')+'?')){if(r2.fid)fDel(r2.fid);db.rimb=db.rimb.filter(function(x){return x.id!==id});save();rbRender()}return}
+  if((id=g('data-rmsend'))){rbSend(id);return}
+  if((id=g('data-rmpdf'))){var L=rbSel(id,true);report(await saveFile('rimborsi-'+id+'.pdf',rbPdf(id,L),'application/pdf'),'PDF salvato in Download');return}
+  if((id=g('data-rmall'))){var U=rbBy()[id].filter(function(x){return !x.paid});if(!U.length){msg('Sono già tutti presi');return}if(confirm('Segnare come presi '+U.length+(U.length===1?' rimborso':' rimborsi')+' di questo mese?')){U.forEach(function(x){x.paid=true;x.pd=iso(new Date())});save();rbRender()}return}
+});
+
 /* Riepilogo mensile e guadagno */
 var MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 function num(v){var x=parseFloat(String(v||'').replace(',','.'));return isNaN(x)?0:x}
@@ -1110,6 +1374,7 @@ document.getElementById('rsf').onchange=function(e){
       if(d.cfg){db.cfg=d.cfg;normCfg();applyApp();syncSet();fedit()}
       if(Array.isArray(d.zones)){var zx={};db.zones.forEach(function(z,i){zx[z.id]=i});d.zones.forEach(function(z){if(zx[z.id]!==undefined)db.zones[zx[z.id]]=z;else db.zones.push(z)})}
       if(d.geo)Object.assign(db.geo,d.geo);
+      if(Array.isArray(d.rimb)){var rx={};db.rimb.forEach(function(x,i){rx[x.id]=i});d.rimb.forEach(function(x){if(rx[x.id]!==undefined)db.rimb[rx[x.id]]=x;else db.rimb.push(x)})}
       if(Array.isArray(d.docs)){var dx={};db.docs.forEach(function(x,i){dx[x.id]=i});d.docs.forEach(function(x){if(dx[x.id]!==undefined)db.docs[dx[x.id]]=x;else db.docs.push(x)});drender()}
       zinit();
       save();load(cur);msg('Backup ripristinato');
@@ -1443,7 +1708,7 @@ function normCfg(){
   c.fields.forEach(function(F){
     if(!c.reps.some(function(r){return r.id===F.rep}))F.rep=(DR[F.key]&&c.reps.some(function(r){return r.id===DR[F.key]}))?DR[F.key]:(c.reps.some(function(r){return r.id==='tec'})?'tec':c.reps[0].id);
     if(!Array.isArray(F.hide))F.hide=[];
-  });c.catPh=c.catPh||{};c.catDel=c.catDel||{};c.catNoPh=c.catNoPh||{};if(!Array.isArray(c.docCats)||!c.docCats.length)c.docCats=[{id:'manuale',name:'Manuali'},{id:'schema',name:'Schemi'},{id:'altro',name:'Altro'}];if(!c.docCats.some(function(x){return x.id==='altro'}))c.docCats.push({id:'altro',name:'Altro'});c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
+  });c.rimbMail=typeof c.rimbMail==='string'?c.rimbMail:'';c.rimbOcr=c.rimbOcr!==false;c.catPh=c.catPh||{};c.catDel=c.catDel||{};c.catNoPh=c.catNoPh||{};if(!Array.isArray(c.docCats)||!c.docCats.length)c.docCats=[{id:'manuale',name:'Manuali'},{id:'schema',name:'Schemi'},{id:'altro',name:'Altro'}];if(!c.docCats.some(function(x){return x.id==='altro'}))c.docCats.push({id:'altro',name:'Altro'});c.zr=Math.max(.3,num(c.zr)||1);c.gn=Math.max(2,Math.round(num(c.gn)||10));if(c.conf!=='del')c.conf='all';if(c.alerts===true||c.alerts===undefined)c.alerts='daily';else if(c.alerts===false)c.alerts='off';
   var AD={scad:{on:true,imp:'h'},prox:{on:true,imp:'m'},sgn:{on:true,imp:'m'},doc:{on:true,imp:'l'},zona:{on:true,imp:'l'},fine:{on:true,imp:'m'},bk:{on:true,imp:'m'}};
   c.al=c.al||{};c.al.types=c.al.types||{};Object.keys(AD).forEach(function(k){c.al.types[k]=Object.assign({},AD[k],c.al.types[k])});
   if(!c.al.min)c.al.min='l';c.al.bkDays=Math.max(1,Math.round(num(c.al.bkDays)||7));c.al.closeH=(c.al.closeH===undefined||isNaN(+c.al.closeH))?18:Math.min(23,Math.max(0,Math.round(+c.al.closeH)));if(!c.fineFrom)c.fineFrom=iso(new Date());c.al.snooze=c.al.snooze||{};if(c.notif===undefined)c.notif=false;if(c.grp===undefined)c.grp=true;c.cal=Object.assign({h:60,r:'d1'},c.cal||{});
@@ -2985,6 +3250,7 @@ function spOpen(key,id){
   if(id==='sp-esporta'||id==='sp-giorno')xsync();
   if(id==='sp-deposito')drender();
   if(id==='sp-chiusi')crRender();
+  if(id==='sp-rimborsi')rbRender();
   if(id==='sp-catalogo'){cRender();cfRender()}
   if(id==='sp-schede'){fedIdx=null;fedMode='list';fedit()}
   if(id==='sp-aspetto')syncSet();
