@@ -352,6 +352,12 @@ button:disabled{opacity:.45;box-shadow:none!important}
 .row.perm{border-left-style:dashed}
 .rtp{margin:0 0 8px}
 .rtp button{flex:1}
+#sug{grid-column:1/-1;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#sug button{text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--paper);color:var(--ink);padding:10px 12px}
+#sug small{display:block;color:var(--mute)}
+.pchip{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pchip .stt{margin:0}
+#imp-sch .ptabs{display:flex;position:sticky;top:0;z-index:5;margin-top:12px;background:var(--bg)}
+#imp-sch .ptabs button{flex:1;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -848,8 +854,8 @@ function render(){
     '<label class="f">Alle<input class="tpi" readonly inputmode="none" placeholder="--:--" data-tp data-i="'+i+'" data-k="b" value="'+r.b+'"></label>'+
     '<button class="del" data-del="'+i+'" aria-label="Elimina attività '+(i+1)+'">✕</button></div>'+
     '<div class="g2" style="grid-template-columns:1fr"><label class="f">'+(r.tp==='perm'?'Motivo (facoltativo)':'Attività')+'<input data-i="'+i+'" data-k="act" list="dl-att" value="'+esc(r.act)+'"></label>'+
-    '<label class="f fnp">Indirizzo<input data-i="'+i+'" data-k="ind" list="dl-ind" value="'+esc(r.ind)+'"></label></div>'+
-    '<div class="g2 fnp"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" list="dl-id" value="'+esc(r.cod)+'"></label>'+
+    '<label class="f fnp">Indirizzo<input data-i="'+i+'" data-k="ind" autocomplete="off" value="'+esc(r.ind)+'"></label></div>'+
+    '<div class="g2 fnp"><label class="f">Cod. Imp.<input data-i="'+i+'" data-k="cod" autocomplete="off" value="'+esc(r.cod)+'"></label>'+
     '<label class="f">N° BDL<input data-i="'+i+'" data-k="bdl" value="'+esc(r.bdl)+'" inputmode="numeric"></label></div><div class="mk fnp">'+((r.cont||r.tp)?'':mkHtml(r,i))+'</div></div></div>';
   });
   document.getElementById('rows').innerHTML=h||'<p style="text-align:center;color:var(--mute)">Nessuna attività. Tocca “Aggiungi attività”.</p>';
@@ -901,13 +907,23 @@ document.getElementById('rows').addEventListener('input',function(e){
   if(isClosed(cur)||r.cont)return;
   var wasSp=!!r.sp;
   r[k]=t.value;
-  if(k==='cod'&&(p=pById(t.value))&&!r.ind){r.ind=fullInd(p);rw.querySelector('[data-k=ind]').value=fullInd(p)}
-  if(k==='ind'&&(p=pByInd(t.value))&&!r.cod){r.cod=p.id;rw.querySelector('[data-k=cod]').value=p.id}
+  if(k==='cod'&&(p=pById(t.value))){r.ind=fullInd(p);rw.querySelector('[data-k=ind]').value=fullInd(p)}
+  if(k==='ind'&&(p=pByInd(t.value))&&p.id){r.cod=p.id;rw.querySelector('[data-k=cod]').value=p.id}
   syncCont(cur);save();total();
   if(wasSp!==!!r.sp||(r.sp&&(k==='b'||k==='a'))){render();return}
   if(r.sp||k==='a'||k==='b')hist();
   rw.querySelector('.rl').textContent=rowlab(r);rw.querySelector('.rs').innerHTML=rsum(r,+i);
   if(k==='act'||k==='cod'||k==='ind')rw.querySelector('.mk').innerHTML=mkHtml(r,+i);
+});
+function sugClose(){var x=document.getElementById('sug');if(x)x.remove()}
+document.getElementById('rows').addEventListener('input',function(e){
+  var t=e.target,k=t.getAttribute('data-k');sugClose();if(k!=='cod'&&k!=='ind')return;
+  var w=t.value.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!w.length||t.value.trim().length<2)return;
+  var L=db.imp.filter(function(p){var h=((p.id||'')+' '+fullInd(p)+' '+(p.citta||'')).toLowerCase();return w.every(function(q){return h.indexOf(q)>=0})}).slice(0,6);
+  if(!L.length)return;var d=document.createElement('div');d.id='sug';
+  L.forEach(function(p){var b=document.createElement('button');b.type='button';b.innerHTML='<b>'+esc(fullInd(p))+'</b><small>'+esc(p.id||'senza codice')+(p.citta?', '+esc(p.citta):'')+'</small>';
+    b.onclick=function(){var i=+t.getAttribute('data-i'),r=day()[i];if(!r||isClosed(cur))return;r.ind=fullInd(p);r.cod=p.id||'';syncCont(cur);save();render();hist()};d.appendChild(b)});
+  t.closest('label').after(d);
 });
 document.getElementById('rows').addEventListener('click',function(e){
   var rtp=e.target.closest('[data-rtp]');
@@ -1840,10 +1856,12 @@ function pscheda(){
   var p=pK(curP);if(!p){closeP();return}
   var a=stt(nextOrd(p)),b=stt(nextSem(p)),auto=num(p.oc)>0&&p.ol,h='',dsa=canE()?'':' disabled';
   h+='<div class="sbar"><button id="ib" data-act="back">‹ Elenco</button>'+(edt&&db.cfg.conf!=='del'?'<button class="pri" data-act="esave">💾 Salva</button><button data-act="ecancel">Annulla</button>':'')+'</div>';
-  h+='<div class="card"><h3 id="ptit">'+esc(fullInd(p)||'Nuovo impianto')+'</h3><div class="help">Codice '+esc(p.id||'—')+(p.matr?' · matricola '+esc(p.matr):'')+'</div><a id="pmap" class="bl" href="'+esc(mapsUrl(p))+'" target="_blank" rel="noopener">Apri in Google Maps</a><a id="pdir" class="bl" href="'+esc(dirUrl(p))+'" target="_blank" rel="noopener">Indicazioni stradali</a></div>';
+  h+='<div class="card"><h3 id="ptit">'+esc(fullInd(p)||'Nuovo impianto')+'</h3><div class="help">Codice '+esc(p.id||'—')+(p.matr?' · matricola '+esc(p.matr):'')+'</div><div class="pchip"><span class="stt '+a.c+'">Ordinaria: '+(a.d?it(a.d):'da pianificare')+'</span><span class="stt '+b.c+'">Semestrale: '+(b.d?it(b.d):'da pianificare')+'</span></div><div class="g2"><a id="pmap" class="bl" href="'+esc(mapsUrl(p))+'" target="_blank" rel="noopener">Apri in Google Maps</a><a id="pdir" class="bl" href="'+esc(dirUrl(p))+'" target="_blank" rel="noopener">Indicazioni stradali</a></div></div>';
   h+=editBar(p);
-  h+=lockBar(p);
-  h+=zoneCard(p);
+  if(ptabK!==p.k){ptabK=p.k;ptab=p.ind?'m':'d'}
+  var pan=function(k){return '<div data-pan="'+k+'"'+(ptab===k?'':' hidden')+'>'};
+  h+='<div class="seg ptabs">'+[['m','Manutenzione'],['s','Segnalazioni e file'],['d','Dati']].map(function(x){return '<button data-ptab="'+x[0]+'" class="'+(ptab===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>';
+  h+=pan('m');
   h+='<div class="card"><h3>Manutenzione ordinaria</h3>'+
      '<div class="g2"><label class="f">Ultima fatta<input type="date" data-f="ol" value="'+esc(p.ol)+'"'+dsa+'></label>'+
      '<label class="f">Cadenza (giorni)<input inputmode="numeric" data-f="oc" placeholder="facoltativa" value="'+esc(p.oc)+'"'+dsa+'></label></div>'+
@@ -1854,17 +1872,22 @@ function pscheda(){
      '<div class="stt '+b.c+'">'+(b.d?('Prossima: '+it(b.d)+(b.c==='g'?'':' · '+b.t)):'Prossima: da pianificare')+' (ogni '+db.cfg.sem+' mesi)</div></div>';
   h+='<div class="card"><h3>Segna intervento fatto</h3><label class="f">Data intervento<input type="date" id="fd" value="'+iso(new Date())+'"></label>'+
      '<div class="g2"><button class="pri" data-act="ford">Ordinaria fatta</button><button class="pri" data-act="fsem">Semestrale fatta</button></div></div>';
-  h+=sgCard(p);
-  h+=docCard(p);
-  h+=compCard(p);
   h+='<button data-act="cal1" style="width:100%;margin-top:10px">📅 Aggiungi le scadenze al calendario</button>';
   var sh='';
   p.st.map(function(x,j){return {x:x,j:j}}).sort(function(u,v){return v.x.d<u.x.d?-1:v.x.d>u.x.d?1:0}).forEach(function(o){
     sh+='<div><span>'+it(o.x.d)+' · '+stLab(o.x.t)+(o.x.n?' · '+esc(o.x.n):'')+'</span><button data-act="delst" data-j="'+o.j+'" aria-label="Elimina intervento">✕</button></div>';
   });
   h+='<div class="card"><h3>Storico interventi</h3><div class="stl">'+(sh||'<div style="color:var(--mute)">Nessun intervento registrato.</div>')+'</div></div>';
+  h+='</div>'+pan('s');
+  h+=sgCard(p);
+  h+=docCard(p);
+  h+=compCard(p);
+  h+='</div>'+pan('d');
+  h+=lockBar(p);
+  h+=zoneCard(p);
   h+='<div class="card"><h3>Dati dell’impianto</h3>'+tipoSel(p)+repSel(p)+'<div class="g2" style="margin:0">'+repFields(p)+'</div></div>';
   if(canE())h+='<button data-act="del" style="width:100%;margin-top:10px;color:var(--warn)">Elimina impianto</button>';
+  h+='</div>';
   document.getElementById('imp-sch').innerHTML=h;
   arender();phLoad();cphLoad();
 }
@@ -1876,7 +1899,10 @@ document.getElementById('inew').onclick=function(){
   db.imp.push(p);save();openP(p.k,true);
   if(db.cfg.conf!=='del'){edt=true;newP=true;pscheda()}
 };
-var SCH=document.getElementById('imp-sch');
+var SCH=document.getElementById('imp-sch'),ptab='m',ptabK=null;
+SCH.addEventListener('click',function(e){var t=e.target.closest('[data-ptab]');if(!t)return;ptab=t.getAttribute('data-ptab');
+  SCH.querySelectorAll('[data-ptab]').forEach(function(x){x.classList.toggle('on',x===t)});
+  SCH.querySelectorAll('[data-pan]').forEach(function(x){x.hidden=x.getAttribute('data-pan')!==ptab})});
 SCH.addEventListener('input',function(e){
   var f=e.target.getAttribute('data-f');if(!f)return;var p=pK(curP);if(!p)return;
   p[f]=e.target.value;if(!(edt&&db.cfg.conf!=='del'))save();
