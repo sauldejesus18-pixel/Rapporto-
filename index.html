@@ -352,8 +352,9 @@ button:disabled{opacity:.45;box-shadow:none!important}
 .row.perm{border-left-style:dashed}
 .rtp{margin:0 0 8px}
 .rtp button{flex:1}
-#sug{grid-column:1/-1;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-#sug button{text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--paper);color:var(--ink);padding:10px 12px}
+#sug{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;grid-column:1/-1;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#sug button{flex:none;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--paper);color:var(--ink);padding:10px 12px}
+#compcard .ctl,#compcard .cpick{display:none}
 #sug small{display:block;color:var(--mute)}
 .pchip{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pchip .stt{margin:0}
 #imp-sch .ptabs{display:flex;position:sticky;top:0;z-index:5;margin-top:12px;background:var(--bg)}
@@ -919,7 +920,7 @@ function sugClose(){var x=document.getElementById('sug');if(x)x.remove()}
 document.getElementById('rows').addEventListener('input',function(e){
   var t=e.target,k=t.getAttribute('data-k');sugClose();if(k!=='cod'&&k!=='ind')return;
   var w=t.value.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!w.length||t.value.trim().length<2)return;
-  var L=db.imp.filter(function(p){var h=((p.id||'')+' '+fullInd(p)+' '+(p.citta||'')).toLowerCase();return w.every(function(q){return h.indexOf(q)>=0})}).slice(0,6);
+  var L=db.imp.filter(function(p){var h=((p.id||'')+' '+fullInd(p)+' '+(p.citta||'')).toLowerCase();return w.every(function(q){return h.indexOf(q)>=0})}).slice(0,60);
   if(!L.length)return;var d=document.createElement('div');d.id='sug';
   L.forEach(function(p){var b=document.createElement('button');b.type='button';b.innerHTML='<b>'+esc(fullInd(p))+'</b><small>'+esc(p.id||'senza codice')+(p.citta?', '+esc(p.citta):'')+'</small>';
     b.onclick=function(){var i=+t.getAttribute('data-i'),r=day()[i];if(!r||isClosed(cur))return;r.ind=fullInd(p);r.cod=p.id||'';syncCont(cur);save();render();hist()};d.appendChild(b)});
@@ -1933,7 +1934,7 @@ SCH.addEventListener('click',function(e){
   if(act==='edit'){if(p){edt=true;edSnap=JSON.parse(JSON.stringify(p));pscheda()}return}
   if(act==='sgadd'){var tx=(document.getElementById('sgn').value||'').trim();if(!tx&&!sgStage.length){msg('Scrivi la segnalazione o aggiungi una foto');return}if(p){(p.sg=p.sg||[]).push({id:'s'+Date.now().toString(36),t:tx||'(solo foto)',d:iso(new Date()),done:false,ph:sgStage.slice()});sgStage=[];sgDraft='';save();pscheda();msg('Segnalazione aggiunta')}return}
   if(act==='cadd'){cpOpen();return}
-  if(act==='cman'){if(p){(p.comp=p.comp||[]).push({c:'',t:'',q:1,n:''});save();pscheda()}return}
+  if(act==='cman'){if(p){(p.comp=p.comp||[]).push({c:'',t:'',n:''});save();pscheda()}return}
   if(act==='sgph'){sgfT='new';document.getElementById('sgf').click();return}
   if(act==='dadd1'){document.getElementById('pfile').click();return}
   if(act==='esave'){saveEdit();return}
@@ -3499,8 +3500,8 @@ document.getElementById('cpr').addEventListener('click',function(e){
   var c=e.target.getAttribute('data-cadd');if(!c)return;
   var p=pK(curP);if(!p)return;p.comp=p.comp||[];
   var x=p.comp.filter(function(y){return y.c===c})[0];
-  if(x){x.q=(parseInt(x.q,10)||1)+1}else p.comp.push({c:c,q:1,n:''});
-  save();pscheda();msg(x?'Quantità aumentata a '+x.q:'Componente aggiunto');
+  if(!x)p.comp.push({c:c,n:''});
+  save();pscheda();msg(x?'Questo componente è già nella scheda':'Componente aggiunto');
 });
 /* componenti nella scheda */
 function compCard(p){
@@ -3508,15 +3509,14 @@ function compCard(p){
   (p.comp||[]).forEach(function(x,i){
     var it=x.c?CATM[x.c]:null;
     h+='<div class="comp" data-ci="'+i+'"><div class="doci"><span>'+(it&&db.cfg.catPh[it.t[0]||'Senza sezione']?'<img class="cph sm" data-cph="'+esc(x.c)+'" alt="">':'')+(it?'<b>'+esc(x.c)+'</b> '+esc(it.t[1]||''):(x.c?'<b>'+esc(x.c)+'</b> (non nel catalogo)':'<input data-ct placeholder="Nome del componente" value="'+esc(x.t||'')+'">'))+(it&&it.d?'<small>'+esc(it.d)+'</small>':'')+(x.auto?'<small>collegato dal campo «'+esc(x.auto)+'»</small>':'')+'</span><button data-cdel="'+i+'" aria-label="Rimuovi" style="color:var(--warn);min-width:44px;padding:0">✕</button></div>'+
-      '<div class="g2" style="margin:4px 0 0"><label class="f">Quantità<input data-cq inputmode="numeric" value="'+esc(x.q||1)+'"></label><label class="f">Nota<input data-cn value="'+esc(x.n||'')+'"></label></div>'+
-      (it?'<details class="zrow"><summary>Caratteristiche</summary><div class="fe">'+catHtml(it,false)+'</div></details>':'')+'</div>';
+      '<div class="g2" style="margin:4px 0 0"><label class="f" style="grid-column:1/-1">Nota tecnica (posizione, misura, modello…)<input data-cn value="'+esc(x.n||'')+'"></label></div>'+
+      (it?'<details class="zrow" open><summary>Caratteristiche tecniche</summary><div class="fe">'+catHtml(it,false)+'</div></details>':'')+'</div>';
   });
-  return '<div class="card" id="compcard"><h3>🔩 Componenti</h3>'+(h||'<div class="help">Nessun componente assegnato.</div>')+'<div class="g2" style="margin:0"><button class="pri" data-act="cadd">+ Dal catalogo</button><button data-act="cman">+ Fuori catalogo</button></div></div>';
+  return '<div class="card" id="compcard"><h3>🔩 Componenti installati</h3><div class="help" style="margin-top:0">Informazioni tecniche dell’impianto: servono per sapere in anticipo cosa è montato.</div>'+(h||'<div class="help">Nessun componente assegnato.</div>')+'<div class="g2" style="margin:0"><button class="pri" data-act="cadd">+ Dal catalogo</button><button data-act="cman">+ Fuori catalogo</button></div></div>';
 }
 SCH.addEventListener('input',function(e){
   var row=e.target.closest('.comp');if(!row)return;
   var p=pK(curP);if(!p)return;var x=(p.comp||[])[+row.getAttribute('data-ci')];if(!x)return;
-  if(e.target.hasAttribute('data-cq'))x.q=e.target.value;
   if(e.target.hasAttribute('data-cn'))x.n=e.target.value;
   if(e.target.hasAttribute('data-ct'))x.t=e.target.value;
   save();
@@ -3547,9 +3547,9 @@ function secCmp(){
   var rows=[];
   db.imp.slice().sort(function(x,y){return fullInd(x).localeCompare(fullInd(y),'it',{numeric:true})}).forEach(function(p){(p.comp||[]).forEach(function(x){
     var it=x.c?CATM[x.c]:null;
-    rows.push([p.id||'',fullInd(p),x.c||'',it?(it.t[1]+(it.d?' – '+it.d:'')):(x.t||''),String(x.q||1),x.n||'',it?it.a.map(function(a){return a[0]+': '+a[1]}).join('; '):'']);
+    rows.push([p.id||'',fullInd(p),x.c||'',it?(it.t[1]+(it.d?' – '+it.d:'')):(x.t||''),x.n||'',it?it.a.map(function(a){return a[0]+': '+a[1]}).join('; '):'']);
   })});
-  return {sheet:'Componenti',title:'Componenti assegnati agli impianti',sub:rows.length+' righe',head:['Codice impianto','Indirizzo','Codice catalogo','Componente','Quantità','Nota','Caratteristiche'],rows:rows};
+  return {sheet:'Componenti',title:'Componenti assegnati agli impianti',sub:rows.length+' righe',head:['Codice impianto','Indirizzo','Codice catalogo','Componente','Nota','Caratteristiche'],rows:rows};
 }
 function catInit(){
   catBuild();
@@ -3732,7 +3732,7 @@ function autoLinkComps(p){
     (v.match(CODE_RE)||[]).forEach(function(tok){
       var code=CATM[tok]?tok:(CATM[tok.toUpperCase()]?tok.toUpperCase():'');
       if(!code)return;p.comp=p.comp||[];
-      if(!p.comp.some(function(x){return x.c===code})){p.comp.push({c:code,q:1,n:'',auto:F.label});added.push(code)}
+      if(!p.comp.some(function(x){return x.c===code})){p.comp.push({c:code,n:'',auto:F.label});added.push(code)}
     });
   });
   return added;
