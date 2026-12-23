@@ -352,7 +352,7 @@ button:disabled{opacity:.45;box-shadow:none!important}
 .row.perm{border-left-style:dashed}
 .rtp{margin:0 0 8px}
 .rtp button{flex:1}
-#sug{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;grid-column:1/-1;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#sug{grid-column:1/-1;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 #sug button{flex:none;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--paper);color:var(--ink);padding:10px 12px}
 #compcard .ctl,#compcard .cpick{display:none}
 #sug small{display:block;color:var(--mute)}
@@ -527,7 +527,7 @@ button:disabled{opacity:.45;box-shadow:none!important}
     <label class="f">Avvisa in anticipo di (giorni)<input id="cw" inputmode="numeric"></label>
     <label class="f">Cadenza della manutenzione semestrale (mesi)<input id="cs" inputmode="numeric"></label>
   </div></div>
-<div class="sp" id="sp-tipologia" data-ic="🧩" data-t="Catalogo per tipologia" data-d="Sezioni del catalogo per ogni tipo" data-g="Impianti" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Catalogo per tipologia</b></div><div class="dbody">
+<div class="sp" id="sp-tipologia" data-off="1" data-ic="🧩" data-t="Catalogo per tipologia" data-d="Sezioni del catalogo per ogni tipo" data-g="Impianti" hidden><div class="sbar"><button data-spb>‹ Impostazioni</button><b class="spt">Catalogo per tipologia</b></div><div class="dbody">
     <div class="help">Per ogni tipologia di impianto scegli le sezioni del catalogo che servono: quando aggiungi un componente a un impianto di quel tipo, il catalogo mostra solo quelle (e puoi sempre togliere il filtro).</div>
     <div id="tsbox" style="display:grid;gap:10px">
       <label class="f">Tipologia<select id="tsel"></select></label>
@@ -623,7 +623,7 @@ button:disabled{opacity:.45;box-shadow:none!important}
 
 <section class="pg" id="p-arc" hidden>
   <div id="mnu-arc"></div>
-  <div class="sp" id="sp-catalogo" data-ic="🔩" data-t="Catalogo componenti" data-d="Cerca codici e caratteristiche" data-g="Archivio" hidden><div class="sbar"><button data-spb>‹ Archivio</button><b class="spt">Catalogo componenti</b></div><div class="dbody">
+  <div class="sp" id="sp-catalogo" data-off="1" data-ic="🔩" data-t="Catalogo componenti" data-d="Cerca codici e caratteristiche" data-g="Archivio" hidden><div class="sbar"><button data-spb>‹ Archivio</button><b class="spt">Catalogo componenti</b></div><div class="dbody">
       <details class="dsec" id="cfoto" style="margin:0 0 10px"><summary>📷 Foto dei componenti</summary><div class="dbody">
       <div class="help">Le foto non sono dentro l’app per non appesantirla: le scarichi una volta (serve internet) e poi restano sul telefono. Scegli le sezioni che ti servono; quelle che non usi le elimini per liberare spazio, e le puoi riscaricare quando vuoi. Per togliere la foto di un solo articolo usa i pulsanti sotto ogni scheda del catalogo.</div>
       <div class="help" id="cfst"></div>
@@ -919,11 +919,17 @@ document.getElementById('rows').addEventListener('input',function(e){
 function sugClose(){var x=document.getElementById('sug');if(x)x.remove()}
 document.getElementById('rows').addEventListener('input',function(e){
   var t=e.target,k=t.getAttribute('data-k');sugClose();if(k!=='cod'&&k!=='ind')return;
-  var w=t.value.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!w.length||t.value.trim().length<2)return;
-  var L=db.imp.filter(function(p){var h=((p.id||'')+' '+fullInd(p)+' '+(p.citta||'')).toLowerCase();return w.every(function(q){return h.indexOf(q)>=0})}).slice(0,60);
-  if(!L.length)return;var d=document.createElement('div');d.id='sug';
+  var raw=t.value.toLowerCase().replace(/\s+/g,' ').trim(),w=raw.split(/[\s,]+/).filter(Boolean);if(raw.length<2)return;
+  var sc=[];db.imp.forEach(function(p){var ad=fullInd(p).toLowerCase(),aw=ad.split(/[^a-z0-9à-ú]+/),id=String(p.id||'').toLowerCase(),ci=String(p.citta||'').toLowerCase();
+    var ok=w.every(function(q){return aw.some(function(x){return x.indexOf(q)===0})||(q.length>=3&&id.indexOf(q)>=0)||(q.length>=3&&ci.indexOf(q)===0)});
+    if(ok)sc.push([ad.replace(/\s+/g,' ')===raw?0:ad.indexOf(raw)===0?1:2,p])});
+  sc.sort(function(a,b){return a[0]-b[0]||fullInd(a[1]).localeCompare(fullInd(b[1]),'it',{numeric:true})});
+  var tot=sc.length,L=sc.slice(0,8).map(function(x){return x[1]});
+  if(!L.length)return;
+  var d=document.createElement('div');d.id='sug';
   L.forEach(function(p){var b=document.createElement('button');b.type='button';b.innerHTML='<b>'+esc(fullInd(p))+'</b><small>'+esc(p.id||'senza codice')+(p.citta?', '+esc(p.citta):'')+'</small>';
     b.onclick=function(){var i=+t.getAttribute('data-i'),r=day()[i];if(!r||isClosed(cur))return;r.ind=fullInd(p);r.cod=p.id||'';syncCont(cur);save();render();hist()};d.appendChild(b)});
+  if(tot>L.length){var m=document.createElement('div');m.className='help';m.style.padding='8px 12px';m.textContent='Altri '+(tot-L.length)+' risultati: continua a scrivere per restringere.';d.appendChild(m)}
   t.closest('label').after(d);
 });
 document.getElementById('rows').addEventListener('click',function(e){
@@ -1914,7 +1920,7 @@ SCH.addEventListener('input',function(e){
 SCH.addEventListener('change',function(e){
   var f=e.target.getAttribute('data-f'),p=pK(curP);
   if(f&&p&&db.cfg.fields.some(function(F){return (F.hide||[]).some(function(r){return r.k===f})})){save();pscheda();return}
-  if(f&&p){var ad=autoLinkComps(p);if(ad.length){save();var ce=document.getElementById('compcard');if(ce)ce.outerHTML=compCard(p);msg('Collegato dal catalogo: '+ad.join(', '))}}
+  if(false&&p){var ad=autoLinkComps(p);if(ad.length){save();var ce=document.getElementById('compcard');if(ce)ce.outerHTML=compCard(p);msg('Collegato dal catalogo: '+ad.join(', '))}}
   if(e.target.hasAttribute('data-sg')&&p){sgToggle(p,e.target.getAttribute('data-sg'),e.target.checked);return}
   if(f==='ol'||f==='oc'||f==='on'||f==='sl')pscheda();
   if(e.target.hasAttribute('data-zone')&&p){var v=e.target.value;if(v===''){p.zm=false;p.z='';zAssign()}else if(v==='__none'){p.zm=true;p.z=''}else{p.zm=true;p.z=v}save();pscheda()}
@@ -1933,8 +1939,8 @@ SCH.addEventListener('click',function(e){
   if(act==='back'){backFromScheda();return}
   if(act==='edit'){if(p){edt=true;edSnap=JSON.parse(JSON.stringify(p));pscheda()}return}
   if(act==='sgadd'){var tx=(document.getElementById('sgn').value||'').trim();if(!tx&&!sgStage.length){msg('Scrivi la segnalazione o aggiungi una foto');return}if(p){(p.sg=p.sg||[]).push({id:'s'+Date.now().toString(36),t:tx||'(solo foto)',d:iso(new Date()),done:false,ph:sgStage.slice()});sgStage=[];sgDraft='';save();pscheda();msg('Segnalazione aggiunta')}return}
-  if(act==='cadd'){cpOpen();return}
-  if(act==='cman'){if(p){(p.comp=p.comp||[]).push({c:'',t:'',n:''});save();pscheda()}return}
+  
+  if(act==='cman'){if(p){(p.comp=p.comp||[]).push({t:'',m:'',n:''});save();pscheda();setTimeout(function(){var q=SCH.querySelectorAll('[data-ct]');if(q.length)q[q.length-1].focus()},60)}return}
   if(act==='sgph'){sgfT='new';document.getElementById('sgf').click();return}
   if(act==='dadd1'){document.getElementById('pfile').click();return}
   if(act==='esave'){saveEdit();return}
@@ -3507,17 +3513,22 @@ document.getElementById('cpr').addEventListener('click',function(e){
 function compCard(p){
   var h='';
   (p.comp||[]).forEach(function(x,i){
-    var it=x.c?CATM[x.c]:null;
-    h+='<div class="comp" data-ci="'+i+'"><div class="doci"><span>'+(it&&db.cfg.catPh[it.t[0]||'Senza sezione']?'<img class="cph sm" data-cph="'+esc(x.c)+'" alt="">':'')+(it?'<b>'+esc(x.c)+'</b> '+esc(it.t[1]||''):(x.c?'<b>'+esc(x.c)+'</b> (non nel catalogo)':'<input data-ct placeholder="Nome del componente" value="'+esc(x.t||'')+'">'))+(it&&it.d?'<small>'+esc(it.d)+'</small>':'')+(x.auto?'<small>collegato dal campo «'+esc(x.auto)+'»</small>':'')+'</span><button data-cdel="'+i+'" aria-label="Rimuovi" style="color:var(--warn);min-width:44px;padding:0">✕</button></div>'+
-      '<div class="g2" style="margin:4px 0 0"><label class="f" style="grid-column:1/-1">Nota tecnica (posizione, misura, modello…)<input data-cn value="'+esc(x.n||'')+'"></label></div>'+
-      (it?'<details class="zrow" open><summary>Caratteristiche tecniche</summary><div class="fe">'+catHtml(it,false)+'</div></details>':'')+'</div>';
+    h+='<div class="comp" data-ci="'+i+'"><div class="doci"><label class="f" style="flex:1;margin:0">Componente<input data-ct list="dl-comp" placeholder="es. Funi, Pattini, Operatore porte" value="'+esc(x.t||'')+'"></label><button data-cdel="'+i+'" aria-label="Rimuovi" style="color:var(--warn);min-width:44px;padding:0;align-self:end">✕</button></div>'+
+      '<label class="f">Marca / modello / misura<input data-cm placeholder="es. Brugg 8x19 Ø10" value="'+esc(x.m||'')+'"></label>'+
+      '<label class="f">Note tecniche<input data-cn placeholder="es. 6 funi, ultimo cambio 2023" value="'+esc(x.n||'')+'"></label></div>';
   });
-  return '<div class="card" id="compcard"><h3>🔩 Componenti installati</h3><div class="help" style="margin-top:0">Informazioni tecniche dell’impianto: servono per sapere in anticipo cosa è montato.</div>'+(h||'<div class="help">Nessun componente assegnato.</div>')+'<div class="g2" style="margin:0"><button class="pri" data-act="cadd">+ Dal catalogo</button><button data-act="cman">+ Fuori catalogo</button></div></div>';
+  return '<div class="card" id="compcard"><h3>🔩 Componenti installati</h3><div class="help" style="margin-top:0">Informazioni tecniche: servono per sapere in anticipo cosa è montato.</div>'+(h||'<div class="help">Nessun componente inserito.</div>')+'<datalist id="dl-comp">'+['Funi','Pattini','Operatore porte','Contattori','Scheda di manovra','Quadro di manovra','Limitatore di velocità','Paracadute','Motore / argano','Freno','Pulsantiera di cabina','Pulsanti di piano','Fotocellula / barriera','Ammortizzatori','Catena di compensazione','Illuminazione cabina','Batterie / batteria tampone','Combinatore GSM'].map(function(n){return '<option value="'+n+'">'}).join('')+'</datalist><button class="pri" data-act="cman" style="width:100%">+ Aggiungi componente</button></div>';
 }
+function migraComp(){db.imp.forEach(function(p){(p.comp||[]).forEach(function(x){
+  if(!x.c)return;var it=CATM[x.c];
+  x.t=(x.c+(it&&it.t[1]?' – '+it.t[1]:'')).trim();x.m=(it&&it.d)||x.m||'';
+  var at=it&&it.a?it.a.map(function(a){return a[0]+': '+a[1]}).join('; '):'';x.n=[x.n,at].filter(Boolean).join(' · ');
+  delete x.c;delete x.q;delete x.auto})});save()}
 SCH.addEventListener('input',function(e){
   var row=e.target.closest('.comp');if(!row)return;
   var p=pK(curP);if(!p)return;var x=(p.comp||[])[+row.getAttribute('data-ci')];if(!x)return;
   if(e.target.hasAttribute('data-cn'))x.n=e.target.value;
+  if(e.target.hasAttribute('data-cm'))x.m=e.target.value;
   if(e.target.hasAttribute('data-ct'))x.t=e.target.value;
   save();
 });
@@ -3547,9 +3558,9 @@ function secCmp(){
   var rows=[];
   db.imp.slice().sort(function(x,y){return fullInd(x).localeCompare(fullInd(y),'it',{numeric:true})}).forEach(function(p){(p.comp||[]).forEach(function(x){
     var it=x.c?CATM[x.c]:null;
-    rows.push([p.id||'',fullInd(p),x.c||'',it?(it.t[1]+(it.d?' – '+it.d:'')):(x.t||''),x.n||'',it?it.a.map(function(a){return a[0]+': '+a[1]}).join('; '):'']);
+    rows.push([p.id||'',fullInd(p),x.t||'',x.m||'',x.n||'']);
   })});
-  return {sheet:'Componenti',title:'Componenti assegnati agli impianti',sub:rows.length+' righe',head:['Codice impianto','Indirizzo','Codice catalogo','Componente','Nota','Caratteristiche'],rows:rows};
+  return {sheet:'Componenti',title:'Componenti assegnati agli impianti',sub:rows.length+' righe',head:['Codice impianto','Indirizzo','Componente','Marca / modello','Note tecniche'],rows:rows};
 }
 function catInit(){
   catBuild();
@@ -3563,6 +3574,7 @@ var spCur=null,spPage=null,SPL={gest:function(){spHide()}};
 function spMenu(key){
   var pg=document.getElementById('p-'+key),h='',g=null;
   Array.prototype.forEach.call(pg.querySelectorAll('.sp'),function(sp){
+    if(sp.hasAttribute('data-off'))return;
     if(sp.getAttribute('data-g')!==g){g=sp.getAttribute('data-g');h+='<div class="mg">'+esc(g)+'</div>'}
     h+='<button class="mi" data-sp="'+sp.id+'" data-pg="'+key+'"><span class="mic">'+sp.getAttribute('data-ic')+'</span><span class="mit"><b>'+esc(sp.getAttribute('data-t'))+'</b><small>'+esc(sp.getAttribute('data-d'))+'</small></span><span class="mch">›</span></button>';
   });
@@ -3928,7 +3940,7 @@ load(iso(new Date()));
 xsync();
 zinit();
 drender();
-catInit();cfSync();
+migraComp();catInit();cfSync();
 notifyOpen();
 </script>
 </body>
